@@ -13,6 +13,16 @@ export interface TrabajoEtiqueta {
 const IMPRESORA_OCUPADA = 9;
 const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const CLAVE_MOSTRAR_PRECIO = 'alquimia_etiqueta_mostrar_precio';
+
+function leerMostrarPrecio(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_MOSTRAR_PRECIO) === 'si';
+  } catch {
+    return false;
+  }
+}
+
 const DENSIDAD = 3; // La B1 acepta de 1 (claro) a 5 (oscuro)
 
 const ERRORES_IMPRESORA: Record<number, string> = {
@@ -44,10 +54,22 @@ export class NiimbotService {
   readonly progreso = signal({ hechos: 0, total: 0 });
   readonly deteniendo = signal(false);
 
+  /** Si las etiquetas llevan precio. Vale para las dos pantallas y se recuerda en este equipo. */
+  readonly mostrarPrecio = signal(leerMostrarPrecio());
+
   readonly soportaUsb = 'serial' in navigator;
   readonly soportaBluetooth = 'bluetooth' in navigator;
 
   private cliente?: NiimbotAbstractClient;
+
+  cambiarMostrarPrecio(mostrar: boolean) {
+    this.mostrarPrecio.set(mostrar);
+    try {
+      localStorage.setItem(CLAVE_MOSTRAR_PRECIO, mostrar ? 'si' : 'no');
+    } catch {
+      // Sin almacenamiento disponible: vale hasta recargar la página
+    }
+  }
 
   /** Descarga la librería por adelantado, así el navegador no bloquea el selector de dispositivos. */
   precargar() {

@@ -13,6 +13,7 @@ const MAX_LINEAS_NOMBRE = 3;
 export interface DatosEtiqueta {
   codigo: string;
   nombre: string;
+  /** Vacío: la etiqueta sale sin precio. */
   precio: string;
 }
 
@@ -24,15 +25,18 @@ interface ProductoEtiquetable {
   codigo_proveedor?: string;
 }
 
-export function datosDeEtiqueta(producto: ProductoEtiquetable, precio: number): DatosEtiqueta {
+export function datosDeEtiqueta(producto: ProductoEtiquetable, precio: number | null): DatosEtiqueta {
   return {
     codigo: producto.codigo_barra || producto.codigo_proveedor || 'S/C',
     nombre: producto.nombre || '',
-    precio: new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'ARS',
-      maximumFractionDigits: 0,
-    }).format(precio),
+    precio:
+      precio === null
+        ? ''
+        : new Intl.NumberFormat('es-AR', {
+            style: 'currency',
+            currency: 'ARS',
+            maximumFractionDigits: 0,
+          }).format(precio),
   };
 }
 
@@ -41,7 +45,7 @@ export function normalizarCopias(valor: unknown): number {
   return Math.min(MAX_COPIAS, Math.max(1, Math.floor(Number(valor) || 1)));
 }
 
-/** Logo arriba a la izquierda, precio arriba a la derecha, código al medio y nombre abajo. */
+/** Logo arriba a la izquierda, precio (opcional) arriba a la derecha, código al medio y nombre abajo. */
 export function dibujarEtiqueta(canvas: HTMLCanvasElement, datos: DatosEtiqueta) {
   canvas.width = ETIQUETA_ANCHO;
   canvas.height = ETIQUETA_ALTO;
@@ -56,10 +60,12 @@ export function dibujarEtiqueta(canvas: HTMLCanvasElement, datos: DatosEtiqueta)
   dibujarLogo(ctx);
 
   ctx.textAlign = 'center';
-  const inicioPrecio = LOGO_X + LOGO_ANCHO + 10;
-  const finPrecio = ETIQUETA_ANCHO - MARGEN;
-  ajustarFuente(ctx, datos.precio, finPrecio - inicioPrecio, 56, 'bold');
-  ctx.fillText(datos.precio, (inicioPrecio + finPrecio) / 2, 72);
+  if (datos.precio) {
+    const inicioPrecio = LOGO_X + LOGO_ANCHO + 10;
+    const finPrecio = ETIQUETA_ANCHO - MARGEN;
+    ajustarFuente(ctx, datos.precio, finPrecio - inicioPrecio, 56, 'bold');
+    ctx.fillText(datos.precio, (inicioPrecio + finPrecio) / 2, 72);
+  }
 
   ajustarFuente(ctx, datos.codigo, ETIQUETA_ANCHO - MARGEN * 2, 22);
   ctx.fillText(datos.codigo, ETIQUETA_ANCHO / 2, 152);

@@ -125,7 +125,7 @@ export class EtiquetasComponent implements OnInit {
   async imprimir() {
     const elegidos = this.items().filter((i) => this.seleccion().has(i.id));
     const trabajos = elegidos.map((i) => ({
-      datos: datosDeEtiqueta(i.producto, i.precio),
+      datos: datosDeEtiqueta(i.producto, this.niimbot.mostrarPrecio() ? i.precio : null),
       copias: this.seleccion().get(i.id)!,
     }));
     const total = this.totalEtiquetas();

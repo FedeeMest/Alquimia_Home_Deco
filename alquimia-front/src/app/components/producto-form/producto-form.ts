@@ -393,8 +393,13 @@ export class ProductoForm implements OnInit {
   private get datosEtiqueta() {
     return datosDeEtiqueta(
       { ...this.productoForm.getRawValue(), nombre: this.printConfig.nombre },
-      this.printConfig.precioEfectivoCalculado
+      this.niimbot.mostrarPrecio() ? this.printConfig.precioEfectivoCalculado : null
     );
+  }
+
+  cambiarMostrarPrecio(mostrar: boolean) {
+    this.niimbot.cambiarMostrarPrecio(mostrar);
+    this.actualizarVistaPrevia();
   }
 
   actualizarVistaPrevia() {

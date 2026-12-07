@@ -80,6 +80,10 @@
             <span class="font-semibold text-slate-700">
                 {{ seleccion().size }} {{ seleccion().size === 1 ? 'producto' : 'productos' }} · {{ totalEtiquetas() }} {{ totalEtiquetas() === 1 ? 'etiqueta' : 'etiquetas' }}
             </span>
+            <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+                <input #conPrecio type="checkbox" class="h-5 w-5" [checked]="niimbot.mostrarPrecio()" [disabled]="niimbot.ocupada()" (change)="niimbot.cambiarMostrarPrecio(conPrecio.checked)">
+                Mostrar precio
+            </label>
             <div class="flex gap-3">
                 <button type="button" (click)="limpiarSeleccion()" [disabled]="seleccion().size === 0"
                         class="px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold disabled:opacity-40">Limpiar</button>

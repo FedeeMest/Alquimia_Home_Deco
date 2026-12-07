@@ -69,7 +69,7 @@ export class ProductoForm implements OnInit {
   ];
 
   proveedoresFrecuentes = [
-    'ALLEGRA', 'ALQUIMIA', 'AMBER CANDLES', 'BLUME', 'BORLAS CHIC',
+    'ALLEGRA','BLANCO ROSARIO', 'ALQUIMIA', 'AMBER CANDLES', 'BLUME', 'BORLAS CHIC',
     'BOTON', 'BRODERI', 'CURA TE ALMA', 'ELSATA', 'JUNKO SRL',
     'LUMME', 'ORAKKE', 'PAQUE & COCO', 'PETRIS SRL', 'LA CALA'
   ];

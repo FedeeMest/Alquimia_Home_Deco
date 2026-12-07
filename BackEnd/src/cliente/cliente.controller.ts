@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { orm } from '../shared/db/orm.js';
 import { Cliente } from './cliente.entity.js';
+import { filtroBusqueda } from '../shared/utils/busqueda.js';
 
 export const findAll = async (req: Request, res: Response) => {
     try {
@@ -9,7 +10,6 @@ export const findAll = async (req: Request, res: Response) => {
         // 1. Extraemos los parámetros que envía el frontend
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
-        const search = req.query.search as string || '';
         const tipo = req.query.tipo as string || '';
         const orden = req.query.orden as string || 'nombre_asc';
 
@@ -17,16 +17,11 @@ export const findAll = async (req: Request, res: Response) => {
         const where: any = { activo: true };
 
         // 3. Si hay un término de búsqueda, lo aplicamos a varios campos
-        if (search) {
-            where.$or = [
-                // CAMBIAMOS $ilike POR $like PARA MYSQL
-                { nombre: { $like: `%${search}%` } },
-                { cuit: { $like: `%${search}%` } },
-                { telefono: { $like: `%${search}%` } },
-                { email: { $like: `%${search}%` } }
-            ];
-        }
-        // Filtro exacto por Tipo
+        const busqueda = filtroBusqueda(req.query.search, ['nombre', 'cuit', 'telefono', 'email'], {
+            camposNumericos: ['cuit', 'telefono']
+        });
+        if (busqueda) where.$and = [busqueda];
+
         if (tipo) {
             where.tipo = tipo;
         }
@@ -38,7 +33,7 @@ export const findAll = async (req: Request, res: Response) => {
 
         // 4. Usamos findAndCount para obtener los clientes paginados y el total real
         const [clientes, totalItems] = await em.findAndCount(Cliente, where, {
-            orderBy: { nombre: 'ASC' },
+            orderBy,
             limit: limit,
             offset: (page - 1) * limit
         });

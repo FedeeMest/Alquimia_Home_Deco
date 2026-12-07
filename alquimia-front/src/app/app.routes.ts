@@ -33,6 +33,8 @@ export const routes: Routes = [
             { path: 'productos/nuevo', loadComponent: () => import('./components/producto-form/producto-form').then(m => m.ProductoForm) },
             { path: 'productos/editar/:id', loadComponent: () => import('./components/producto-form/producto-form').then(m => m.ProductoForm) },
 
+            { path: 'etiquetas', loadComponent: () => import('./components/etiquetas/etiquetas').then(m => m.EtiquetasComponent) },
+
             // Clientes (NUEVO)
             { path: 'clientes', loadComponent: () => import('./components/cliente-list/cliente-list').then(m => m.ClienteListComponent) },
             { path: 'clientes/nuevo', loadComponent: () => import('./components/cliente-form/cliente-form').then(m => m.ClienteFormComponent) },

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { orm } from '../shared/db/orm.js';
 import { Producto } from './producto.entity.js';
+import { filtroBusqueda } from '../shared/utils/busqueda.js';
 import { FilterQuery } from '@mikro-orm/core';
 
 
@@ -63,7 +64,6 @@ async function findAll(req: Request, res: Response) {
     try {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
-        const buscar = req.query.buscar as string || '';
         
         // NUEVO: Leemos si el frontend quiere ver activos o inactivos
         // Si no envía nada, por defecto mostramos los activos (true)
@@ -76,13 +76,12 @@ async function findAll(req: Request, res: Response) {
             activo: mostrarActivos 
         };
 
-        if (buscar) {
-            filtros.$or = [
-                { nombre: { $like: `%${buscar}%` } },
-                { codigo_barra: { $like: `%${buscar}%` } },
-                { proveedor: { $like: `%${buscar}%` } }
-            ];
-        }
+        const busqueda = filtroBusqueda(
+            req.query.buscar,
+            ['nombre', 'proveedor', 'categoria', 'tamano'],
+            { producto: true, codigos: ['codigo_barra', 'codigo_proveedor'] }
+        );
+        if (busqueda) filtros.$and = [busqueda];
 
         const [productos, totalRegistros] = await em.findAndCount(Producto, filtros, {
             limit: limit,

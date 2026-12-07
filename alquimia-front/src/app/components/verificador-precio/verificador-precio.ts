@@ -2,6 +2,8 @@ import { Component, ElementRef, ViewChild, inject, AfterViewInit, ChangeDetector
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ConfiguracionService } from '../../services/configuracion.service';
+import { Subscription } from 'rxjs';
+import { buscarPorCodigo } from '../../utils/busqueda';
 import { ProductoService } from '../../services/producto.service';
 import { Producto } from '../../Interfaces/producto.interface';
 import { ZXingScannerModule } from '@zxing/ngx-scanner';
@@ -23,6 +25,8 @@ export class VerificadorPrecio implements OnInit, AfterViewInit {
 
   codigoLeido: string = '';
   producto?: Producto;
+  resultados: Producto[] = []; // Cuando hay más de una coincidencia
+  private consultaActual?: Subscription;
   mensaje: string = 'Escanea un código para ver el precio';
   buscando = false;
   error = false;
@@ -105,55 +109,61 @@ export class VerificadorPrecio implements OnInit, AfterViewInit {
     this.buscando = true;
     this.error = false;
     this.producto = undefined; 
+    this.resultados = [];
     this.mensaje = 'Buscando...';
     this.codigoLeido = ''; // Limpiamos input para el siguiente
 
     // 2. Búsqueda DIRECTA y EXACTA por código de barras
-    this.productoService.getByBarcode(codigoLimpio).subscribe({
-      next: (resp) => { 
-        this.producto = resp.data; // Ya viene el objeto limpio, sin array
-        this.mensaje = '';
-        this.finalizarBusqueda();
+    this.consultaActual?.unsubscribe(); // Si se escanea rápido, vale solo el último
+    this.consultaActual = this.productoService.getByBarcode(codigoLimpio).subscribe({
+      next: (resp) => {
+        this.esModoOffline = false;
+        this.elegirProducto(resp.data);
       },
       error: (err) => {
-        if (err.status === 404) {
-           // Si el backend responde 404, sabemos con certeza que no existe online
-           this.buscarOffline(codigoLimpio); 
-        } else {
-           // Si es otro error (ej. sin internet), también intentamos offline
-           console.warn('Sin conexión online, intentando offline...');
-           this.buscarOffline(codigoLimpio);
-        }
+        // 404: hay conexión pero no es un código de barras. Se busca por nombre o código de proveedor
+        if (err.status === 404) this.buscarPorTexto(codigoLimpio);
+        else this.buscarOffline(codigoLimpio);
       }
     });
   }
 
-  // Separé el offline para que quede más prolijo
-  private buscarOffline(codigoLimpio: string) {
-      this.productoService.getAllOffline(codigoLimpio).subscribe({
-          next: (respOffline) => {
-            this.esModoOffline = true;
-            
-            const encontrado = respOffline.data.find((p: any) => 
-                (p.codigo_barra || '').trim() === codigoLimpio
-            );
-            
-            if (encontrado) {
-               this.producto = encontrado;
-               this.mensaje = '';
-               this.error = false; 
-            } else {
-               this.error = true;
-               this.mensaje = 'Producto no encontrado';
-            }
-            this.finalizarBusqueda();
-          },
-          error: () => {
-            this.error = true;
-            this.mensaje = 'Error crítico al buscar';
-            this.finalizarBusqueda();
-          }
-      });
+  private buscarPorTexto(texto: string) {
+    this.consultaActual = this.productoService.getAll(texto, true, 1, 20).subscribe({
+      next: (resp) => {
+        this.esModoOffline = false;
+        this.mostrarResultados(resp.data, texto);
+      },
+      error: () => this.buscarOffline(texto)
+    });
+  }
+
+  private buscarOffline(texto: string) {
+    this.esModoOffline = true;
+    this.productoService.getAllOffline(texto).subscribe(resp => this.mostrarResultados(resp.data, texto));
+  }
+
+  private mostrarResultados(productos: Producto[], texto: string) {
+    const exacto = buscarPorCodigo(productos, texto);
+    // Un código a medias no alcanza para mostrar un precio: se deja elegir
+    const unico = productos.length === 1 && !/^\d+$/.test(texto) ? productos[0] : undefined;
+
+    if (exacto || unico) {
+      this.elegirProducto((exacto || unico)!);
+      return;
+    }
+    this.resultados = productos.slice(0, 20);
+    this.error = productos.length === 0;
+    this.mensaje = this.error ? 'Producto no encontrado' : 'Elegí el producto:';
+    this.finalizarBusqueda();
+  }
+
+  elegirProducto(producto: Producto) {
+    this.producto = producto;
+    this.resultados = [];
+    this.mensaje = '';
+    this.error = false;
+    this.finalizarBusqueda();
   }
 
   private finalizarBusqueda() {

@@ -1,18 +1,20 @@
 import { Component, inject, OnInit, ElementRef, ViewChild, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductoService } from '../../services/producto.service';
 import { NotificationService } from '../../services/notification.service';
 import { ConfiguracionService } from '../../services/configuracion.service';
+import { NiimbotService } from '../../services/niimbot.service';
+import { NiimbotConexionComponent } from '../niimbot-conexion/niimbot-conexion';
+import { datosDeEtiqueta, dibujarEtiqueta, normalizarCopias } from '../../utils/etiqueta';
 import { ImageCropperComponent, ImageCroppedEvent } from 'ngx-image-cropper';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-producto-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, ImageCropperComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, ImageCropperComponent, NiimbotConexionComponent],
   templateUrl: './producto-form.html',
   styleUrl: './producto-form.css',
 })
@@ -24,12 +26,18 @@ export class ProductoForm implements OnInit {
   private configService = inject(ConfiguracionService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-  private http = inject(HttpClient);
+  niimbot = inject(NiimbotService);
   private cd = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
   private sanitizer = inject(DomSanitizer);
 
-  @ViewChild('etiquetaCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  // El canvas vive dentro del modal: se dibuja apenas el modal se abre
+  private canvasRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('etiquetaCanvas') set etiquetaCanvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
+    const esNuevo = ref && ref !== this.canvasRef;
+    this.canvasRef = ref;
+    if (esNuevo) this.actualizarVistaPrevia();
+  }
 
   productoForm!: FormGroup;
   
@@ -74,7 +82,8 @@ export class ProductoForm implements OnInit {
   printConfig = {
     nombre: '',
     ganancia: 0,
-    precioEfectivoCalculado: 0
+    precioEfectivoCalculado: 0,
+    copias: 1
   };
 
   ngOnInit(): void {
@@ -343,6 +352,7 @@ export class ProductoForm implements OnInit {
     const form = this.productoForm.getRawValue();
     this.printConfig.nombre = form.nombre;
     this.printConfig.ganancia = form.ganancia;
+    this.printConfig.copias = 1;
     this.calcularPrecioImpresion();
     this.showPrintModal = true;
   }
@@ -377,47 +387,29 @@ export class ProductoForm implements OnInit {
       form.ajuste_efectivo_tipo || 'DESCUENTO', 
       Number(form.ajuste_efectivo_valor) || 0
     );
+    this.actualizarVistaPrevia();
   }
 
-  imprimirEtiqueta() {
-    const nombreEtiqueta = this.printConfig.nombre;
-    const precioEtiqueta = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(this.printConfig.precioEfectivoCalculado);
-    const codigoEtiqueta = this.productoForm.get('codigo_barra')?.value || this.productoForm.get('codigo_proveedor')?.value || 'S/C';
+  private get datosEtiqueta() {
+    return datosDeEtiqueta(
+      { ...this.productoForm.getRawValue(), nombre: this.printConfig.nombre },
+      this.printConfig.precioEfectivoCalculado
+    );
+  }
 
-    const canvas = this.canvasRef.nativeElement;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  actualizarVistaPrevia() {
+    if (this.canvasRef) dibujarEtiqueta(this.canvasRef.nativeElement, this.datosEtiqueta);
+  }
 
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  async imprimirEtiqueta() {
+    const copias = normalizarCopias(this.printConfig.copias);
+    this.printConfig.copias = copias;
 
-    ctx.fillStyle = 'black';
-    ctx.font = '16px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('Cód: ' + codigoEtiqueta, canvas.width / 2, 40);
-
-    ctx.font = 'bold 24px Arial';
-    const nombreCorto = nombreEtiqueta.length > 30 ? nombreEtiqueta.substring(0, 30) + '...' : nombreEtiqueta;
-    ctx.fillText(nombreCorto, canvas.width / 2, 100);
-
-    ctx.font = '900 48px Arial';
-    ctx.fillText(precioEtiqueta, canvas.width / 2, 180);
-
-    const imagenBase64 = canvas.toDataURL('image/png').split(',')[1];
-
-    this.notificationService.show('Enviando a la impresora...', 'success');
-    
-    this.http.post('http://localhost:5000/imprimir', { imagen: imagenBase64 })
-      .subscribe({
-        next: () => {
-          this.notificationService.show('¡Etiqueta impresa con éxito!', 'success');
-          this.cerrarModalImpresion(); 
-        },
-        error: (err) => {
-          console.error(err);
-          this.notificationService.show('Error: Verificá que el script de impresión esté abierto y la impresora conectada por USB.', 'error');
-        }
-      });
+    if (await this.niimbot.imprimir([{ datos: this.datosEtiqueta, copias }])) {
+      this.notificationService.show(copias === 1 ? '¡Etiqueta impresa!' : `¡${copias} etiquetas impresas!`, 'success');
+      this.cerrarModalImpresion();
+      this.cd.markForCheck();
+    }
   }
 
   private cargarTamanosDisponibles() {

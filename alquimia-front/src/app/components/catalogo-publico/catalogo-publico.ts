@@ -1,3 +1,4 @@
+import { coincideTexto, prepararConsulta } from '../../utils/busqueda';
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -347,12 +348,8 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
     let resultado = [...this.productosOriginales];
  
     if (this.terminoBusqueda.trim()) {
-      const termino = this.terminoBusqueda.toLowerCase().trim();
-      resultado = resultado.filter(p => 
-        p.nombre.toLowerCase().includes(termino) || 
-        (p.categoria && p.categoria.toLowerCase().includes(termino)) ||
-        (p.proveedor && p.proveedor.toLowerCase().includes(termino))
-      );
+      const consulta = prepararConsulta(this.terminoBusqueda);
+      resultado = resultado.filter(p => coincideTexto(consulta, p.nombre, p.categoria, p.proveedor, p.tamano));
     }
  
     if (this.categoriaSeleccionada) {

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ProductoService, ProductoResponse } from '../../services/producto.service';
 import { Producto } from '../../Interfaces/producto.interface';
 import { FormsModule } from '@angular/forms';
+import { coincideProducto, coincideTexto, normalizarTexto, prepararConsulta } from '../../utils/busqueda';
 import { NotificationService } from '../../services/notification.service';
 import { ClienteService } from '../../services/cliente.service'; // NUEVO
 import { VentaService } from '../../services/venta.service';     // NUEVO
@@ -77,20 +78,11 @@ export class CargaCamionComponent implements OnInit {
     this.clienteService.getClientes(1, 1000).subscribe({
       next: (res: any) => {
         this.clientesTotales = res.data;
-        this.clientesModalFiltrados = this.clientesTotales;
+        this.filtrarClientesModal();
+        this.cd.markForCheck();
       },
       error: (err) => console.error('Error cargando clientes', err)
     });
-  }
-
-  private normalizarTexto(texto: string | undefined | null): string {
-    if (!texto) return '';
-    return texto
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, ' '); 
   }
 
   generarPdfCarga() {
@@ -494,30 +486,16 @@ export class CargaCamionComponent implements OnInit {
         filtrados = filtrados.filter(p => ((p.stock || 0) - (p.stock_camion || 0)) > 0);
     }
 
-    const terminoSaneado = this.normalizarTexto(this.terminoBusqueda);
-    const palabrasBuscadas = terminoSaneado.split(' ').filter(p => p.length > 0);
-
-    const codProvFiltro = this.normalizarTexto(this.filtros.codigoProveedor);
+    const consulta = prepararConsulta(this.terminoBusqueda);
+    const codProvFiltro = normalizarTexto(this.filtros.codigoProveedor);
     const provNombreFiltro = this.filtros.proveedorNombre;
     const catFiltro = this.filtros.categoria;
 
-    if (palabrasBuscadas.length > 0) {
-      filtrados = filtrados.filter(p => {
-        const nombreDB = this.normalizarTexto(p.nombre);
-        const codBarraDB = this.normalizarTexto(p.codigo_barra);
-        const codProvDB = this.normalizarTexto(p.codigo_proveedor);
-
-        return palabrasBuscadas.every(palabra => 
-          nombreDB.includes(palabra) || 
-          codBarraDB.includes(palabra) || 
-          codProvDB.includes(palabra)
-        );
-      });
-    }
+    if (consulta.texto) filtrados = filtrados.filter(p => coincideProducto(p, consulta));
 
     if (codProvFiltro !== '') {
       filtrados = filtrados.filter(p => 
-        this.normalizarTexto(p.codigo_proveedor).includes(codProvFiltro)
+        normalizarTexto(p.codigo_proveedor).includes(codProvFiltro)
       );
     }
     if (provNombreFiltro !== '') filtrados = filtrados.filter(p => p.proveedor === provNombreFiltro);
@@ -645,12 +623,8 @@ export class CargaCamionComponent implements OnInit {
   }
 
   filtrarClientesModal() {
-    const term = this.normalizarTexto(this.busquedaModal);
-    if (!term) {
-        this.clientesModalFiltrados = this.clientesTotales;
-        return;
-    }
-    this.clientesModalFiltrados = this.clientesTotales.filter(c => this.normalizarTexto(c.nombre).includes(term));
+    const consulta = prepararConsulta(this.busquedaModal);
+    this.clientesModalFiltrados = this.clientesTotales.filter(c => coincideTexto(consulta, c.nombre));
   }
 
   // 2. Al seleccionar el cliente, ejecutamos la venta con la API oficial

@@ -37,6 +37,8 @@ export interface Producto {
   imagenUrl?: string;
   publicarEnWeb?: boolean;
   descripcion?: string;
+  grupo_variante?: string;
+  tamano?: string;
   
   fecha_creacion?: Date;
   fecha_actualizacion?: Date;

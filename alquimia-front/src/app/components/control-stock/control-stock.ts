@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewChild, inject, OnInit, ChangeDetectorRef } f
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductoService } from '../../services/producto.service';
+import { coincideProducto, prepararConsulta } from '../../utils/busqueda';
 import { NotificationService } from '../../services/notification.service';
 import { Producto } from '../../Interfaces/producto.interface';
 
@@ -75,6 +76,7 @@ export class ControlStockComponent implements OnInit {
       error: () => {
         this.notificationService.show('Error al cargar la base de datos de productos', 'error');
         this.cargando = false;
+        this.cd.markForCheck();
       }
     });
   }
@@ -83,8 +85,18 @@ export class ControlStockComponent implements OnInit {
   // FILTROS Y VISTAS
   // ==========================================
   
-  // Esto es lo que se muestra en la tabla del Paso 1
+  // Dibujar miles de filas con casilleros hacía lenta la escritura: se muestran por tandas
+  limiteFilas = 100;
+
+  alFiltrar() {
+      this.limiteFilas = 100;
+  }
+
   get itemsVisibles() {
+      return this.itemsFiltrados.slice(0, this.limiteFilas);
+  }
+
+  get itemsFiltrados() {
       let filtrados = this.listaAjustes;
 
       // Filtro por categoría
@@ -93,14 +105,8 @@ export class ControlStockComponent implements OnInit {
       }
 
       // Filtro por barra de búsqueda
-      if (this.busqueda.trim()) {
-          const term = this.busqueda.trim().toLowerCase();
-          filtrados = filtrados.filter(item => 
-              item.producto.nombre.toLowerCase().includes(term) ||
-              item.producto.codigo_barra?.includes(term) ||
-              item.producto.codigo_proveedor?.toLowerCase().includes(term)
-          );
-      }
+      const consulta = prepararConsulta(this.busqueda);
+      if (consulta.texto) filtrados = filtrados.filter(item => coincideProducto(item.producto, consulta));
 
       return filtrados;
   }

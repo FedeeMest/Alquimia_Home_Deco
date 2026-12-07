@@ -50,6 +50,7 @@ export class VentaListComponent implements OnInit {
     this.clienteService.getClientes(1, 1000).subscribe({
       next: (res: any) => {
         this.clientes = res.data;
+        this.cd.markForCheck();
       },
       error: (err) => console.error('Error cargando clientes:', err)
     });

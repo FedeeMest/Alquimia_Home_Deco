@@ -291,12 +291,11 @@ async function obtenerVentas(req: Request, res: Response) {
             where.cliente = { id: parseInt(cliente_id) };
         }
 
-        if (desde && hasta) {
-            const fechaDesde = new Date(`${desde}T00:00:00`); 
-            const fechaHasta = new Date(`${hasta}T23:59:59`);
+        // Se puede filtrar con una sola de las dos fechas
+        if (desde || hasta) {
             where.fecha = {
-                $gte: fechaDesde,
-                $lte: fechaHasta
+                ...(desde && { $gte: new Date(`${desde}T00:00:00`) }),
+                ...(hasta && { $lte: new Date(`${hasta}T23:59:59`) })
             };
         }
 

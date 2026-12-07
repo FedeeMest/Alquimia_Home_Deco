@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { Producto } from '../Interfaces/producto.interface';
+import { coincideProducto, prepararConsulta } from '../utils/busqueda';
 import { environment } from '../../environments/environment.prod';
 
 export interface ProductoResponse {
@@ -83,6 +84,9 @@ sincronizarDatosOffline(): Observable<boolean> {
             nombre: p.nombre,
             // CORRECCIÓN: Es codigo_barra (singular), no codigo_barras
             codigo_barra: p.codigo_barra, 
+            codigo_proveedor: p.codigo_proveedor,
+            proveedor: p.proveedor,
+            tamano: p.tamano,
             
             // GUARDAMOS LOS 3 PRECIOS CALCULADOS
             precio_efectivo: p.precio_efectivo,
@@ -110,11 +114,8 @@ getAllOffline(buscar: string = ''): Observable<ProductoResponse> {
     let productos: any[] = dataRaw ? JSON.parse(dataRaw) : [];
 
     if (buscar) {
-      const termino = buscar.toLowerCase();
-      productos = productos.filter(p => 
-        (p.nombre && p.nombre.toLowerCase().includes(termino)) || 
-        (p.codigo_barra && p.codigo_barra.includes(termino))
-      );
+      const consulta = prepararConsulta(buscar);
+      productos = productos.filter(p => coincideProducto(p, consulta));
     }
 
     
@@ -141,7 +142,7 @@ actualizarStockRapido(id: number, stockAlmacen: number, stockCamion: number): Ob
 }
 
 getByBarcode(codigo: string): Observable<{ data: Producto }> {
-    return this.http.get<{ data: Producto }>(`${this.apiUrl}/codigo/${codigo}`);
+    return this.http.get<{ data: Producto }>(`${this.apiUrl}/codigo/${encodeURIComponent(codigo)}`);
   }
 
   actualizarStockMasivo(ajustes: { id: number, stock_real: number }[]): Observable<any> {

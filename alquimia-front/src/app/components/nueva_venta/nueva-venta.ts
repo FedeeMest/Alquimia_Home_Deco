@@ -8,17 +8,14 @@ import { ConfiguracionService } from '../../services/configuracion.service';
 import { ClienteService } from '../../services/cliente.service'; 
 import { Producto } from '../../Interfaces/producto.interface';
 import { Router } from '@angular/router';
-import { finalize, debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, finalize, map, switchMap } from 'rxjs/operators';
+import { EMPTY, Subject, Subscription } from 'rxjs';
+import { buscarPorCodigo, coincideProducto, normalizarTexto, prepararConsulta } from '../../utils/busqueda';
 import { ZXingScannerModule } from '@zxing/ngx-scanner';
 import { BarcodeFormat } from '@zxing/library';
 
-interface ProductoIndexado extends Producto {
-  _searchIndex: string;
-}
-
 interface ProductoCarrito {
-  producto: ProductoIndexado | Producto;
+  producto: Producto;
   cantidad: number;
   precioUnitarioAplicado: number;
   subtotal: number;
@@ -67,8 +64,6 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   clientesFiltrados: any[] = [];       // sugerencias rápidas (máx 5)
   clientesModalFiltrados: any[] = [];  // resultados del modal (máx 30)
-  cargandoClientes: boolean = false;
-  cargandoClientesModal: boolean = false;
 
   clienteSeleccionadoId: string = '';
   busquedaClienteInput: string = '';
@@ -98,13 +93,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   itemEditandoIndex: number = -1;
   precioEdicionTemp: number | null = null;
 
-  productosCache: ProductoIndexado[] = [];
-  productosEncontrados: ProductoIndexado[] = [];
+  productosCache: Producto[] = [];
+  productosEncontrados: Producto[] = [];
   carrito: ProductoCarrito[] = [];
   
   busqueda: string = '';
-  private searchSubject = new Subject<string>();
-  private searchSubscription!: Subscription;
 
   // Navegación por teclado
   indiceSeleccionado: number = -1;
@@ -132,30 +125,33 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.cargarConfiguracion();
     this.cargarTodosLosProductos();
-    this.cargarSugerenciasClientesIniciales(); 
 
-    this.searchSubscription = this.searchSubject.pipe(
-      debounceTime(150),
-      distinctUntilChanged()
-    ).subscribe(termino => this.ejecutarBusquedaInteligente(termino));
-
-    // Búsqueda dinámica de clientes (input rápido)
+    // switchMap descarta la respuesta de una búsqueda vieja si ya se escribió otra cosa
     this.clienteSearchSubscription = this.clienteSearchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(termino => this.buscarClientesServidor(termino));
+      debounceTime(250),
+      switchMap(termino => this.consultarClientes(termino))
+    ).subscribe(clientes => {
+      // Primero los que empiezan con lo escrito: "ana" muestra a Ana antes que a Adriana
+      const texto = normalizarTexto(this.busquedaClienteInput);
+      const empieza = (c: any) => normalizarTexto(c.nombre).startsWith(texto) ? 0 : 1;
+      this.clientesFiltrados = [...clientes].sort((a, b) => empieza(a) - empieza(b)).slice(0, 8);
+      this.cd.markForCheck();
+    });
 
-    // Búsqueda dinámica de clientes (modal "Todos los clientes")
     this.clienteModalSearchSubscription = this.clienteModalSearchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(termino => this.buscarClientesModalServidor(termino));
+      debounceTime(250),
+      switchMap(termino => this.consultarClientes(termino))
+    ).subscribe(clientes => {
+      this.clientesModalFiltrados = clientes;
+      this.cd.markForCheck();
+    });
+
+    this.clienteSearchSubject.next('');
   }
 
   ngOnDestroy() {
-    if (this.searchSubscription) this.searchSubscription.unsubscribe();
-    if (this.clienteSearchSubscription) this.clienteSearchSubscription.unsubscribe();
-    if (this.clienteModalSearchSubscription) this.clienteModalSearchSubscription.unsubscribe();
+    this.clienteSearchSubscription?.unsubscribe();
+    this.clienteModalSearchSubscription?.unsubscribe();
   }
 
   // ==========================================
@@ -170,32 +166,21 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
       this.indiceSeleccionado = -1;
       return;
     }
-    this.searchSubject.next(termino);
+    this.ejecutarBusquedaInteligente(termino);
   }
 
   private ejecutarBusquedaInteligente(termino: string) {
-    const terminoSaneado = this.normalizarTexto(termino);
-    const palabrasBuscadas = terminoSaneado.split(' ').filter(p => p.length > 0);
-
-    if (palabrasBuscadas.length === 0) {
-      this.productosEncontrados = [];
-      this.indiceSeleccionado = -1;
-      this.cd.detectChanges();
-      return;
-    }
-
-    let resultados = this.productosCache.filter(p => 
-      palabrasBuscadas.every(palabra => p._searchIndex.includes(palabra))
-    );
-
-    const terminoPrincipal = palabrasBuscadas[0];
+    const consulta = prepararConsulta(termino);
+    const resultados = this.productosCache.filter(p => coincideProducto(p, consulta));
+    const exacto = buscarPorCodigo(this.productosCache, termino);
+    const terminoPrincipal = consulta.palabras[0] || '';
 
     resultados.sort((a, b) => {
-      const nombreA = this.normalizarTexto(a.nombre);
-      const nombreB = this.normalizarTexto(b.nombre);
+      const nombreA = normalizarTexto(a.nombre);
+      const nombreB = normalizarTexto(b.nombre);
 
-      if (a.codigo_barra === terminoSaneado) return -1;
-      if (b.codigo_barra === terminoSaneado) return 1;
+      if (a === exacto) return -1;
+      if (b === exacto) return 1;
 
       const aEmpieza = nombreA.startsWith(terminoPrincipal) ? 1 : 0;
       const bEmpieza = nombreB.startsWith(terminoPrincipal) ? 1 : 0;
@@ -242,28 +227,26 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   manejarEnter(event?: Event) {
     if (event) event.preventDefault();
 
-    if (this.indiceSeleccionado >= 0 && this.indiceSeleccionado < this.productosEncontrados.length) {
-        this.agregarAlCarrito(this.productosEncontrados[this.indiceSeleccionado]);
-        return;
-    }
+    const termino = this.busqueda.trim();
+    if (!termino) return;
 
-    const codigoLimpio = this.busqueda.trim();
-    const coincidenciaExacta = this.productosCache.find(p => p.codigo_barra === codigoLimpio);
-    
-    if (coincidenciaExacta) {
-        this.agregarAlCarrito(coincidenciaExacta);
-        return;
-    }
+    // El código exacto va primero: al escanear, el mouse podía quedar justo arriba de
+    // otra sugerencia y se agregaba ese producto en lugar del escaneado
+    const exacto = buscarPorCodigo(this.productosCache, termino);
+    const elegido = exacto ?? this.productosEncontrados[Math.max(this.indiceSeleccionado, 0)];
 
-    if (this.productosEncontrados.length > 0) {
-        this.agregarAlCarrito(this.productosEncontrados[0]);
+    if (elegido) {
+        this.agregarAlCarrito(elegido);
+    } else {
+        this.notificationService.warning(`No se encontró ningún producto con "${termino}"`);
+        this.scanInput?.nativeElement.select(); // Para que el próximo escaneo lo reemplace
     }
   }
 
   // ==========================================
   // CARRITO Y STOCK
   // ==========================================
-  agregarAlCarrito(producto: Producto | ProductoIndexado) {
+  agregarAlCarrito(producto: Producto) {
     const itemExistente = this.carrito.find(item => item.producto.id === producto.id);
     const stockDisponible = producto.stock || 0; 
     
@@ -333,11 +316,14 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   // ==========================================
   // LÓGICA DE CLIENTES
   // ==========================================
-  cargarSugerenciasClientesIniciales() {
-    this.clienteService.getClientes(1, 5).subscribe({
-      next: (res: any) => this.clientesFiltrados = res.data || [],
-      error: (err) => console.error('Error cargando clientes', err)
-    });
+  private consultarClientes(termino: string) {
+    return this.clienteService.getClientes(1, 30, termino).pipe(
+      map((res: any) => (res.data || []) as any[]),
+      catchError(err => {
+        console.error('Error buscando clientes', err);
+        return EMPTY;
+      })
+    );
   }
 
   filtrarClientesRapido() {
@@ -350,29 +336,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
     this.datosCliente.nombre = this.busquedaClienteInput;
 
-    const term = this.busquedaClienteInput.trim();
-    if (!term) {
-      this.cargarSugerenciasClientesIniciales();
-      return;
-    }
-
-    this.cargandoClientes = true;
-    this.clienteSearchSubject.next(term);
-  }
-
-  private buscarClientesServidor(termino: string) {
-    this.clienteService.getClientes(1, 5, termino).subscribe({
-      next: (res: any) => {
-        this.clientesFiltrados = res.data || [];
-        this.cargandoClientes = false;
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error buscando clientes', err);
-        this.cargandoClientes = false;
-        this.cd.detectChanges();
-      }
-    });
+    this.clienteSearchSubject.next(this.busquedaClienteInput.trim());
   }
 
   ocultarSugerenciasCliente() {
@@ -394,52 +358,15 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   abrirModalClientes() {
     this.mostrarModalClientes = true;
     this.busquedaModal = '';
-    this.cargarClientesModalIniciales();
+    this.clienteModalSearchSubject.next('');
   }
 
   cerrarModalClientes() {
     this.mostrarModalClientes = false;
   }
 
-  private cargarClientesModalIniciales() {
-    this.cargandoClientesModal = true;
-    this.clienteService.getClientes(1, 30).subscribe({
-      next: (res: any) => {
-        this.clientesModalFiltrados = res.data || [];
-        this.cargandoClientesModal = false;
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error cargando clientes', err);
-        this.cargandoClientesModal = false;
-        this.cd.detectChanges();
-      }
-    });
-  }
-
   filtrarClientesModal() {
-    const term = this.busquedaModal.trim();
-    if (!term) {
-      this.cargarClientesModalIniciales();
-      return;
-    }
-    this.cargandoClientesModal = true;
-    this.clienteModalSearchSubject.next(term);
-  }
-
-  private buscarClientesModalServidor(termino: string) {
-    this.clienteService.getClientes(1, 30, termino).subscribe({
-      next: (res: any) => {
-        this.clientesModalFiltrados = res.data || [];
-        this.cargandoClientesModal = false;
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error buscando clientes', err);
-        this.cargandoClientesModal = false;
-        this.cd.detectChanges();
-      }
-    });
+    this.clienteModalSearchSubject.next(this.busquedaModal.trim());
   }
 
   abrirModalCrearCliente() {
@@ -583,11 +510,6 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   // ==========================================
   // FUNCIONES DE SOPORTE Y CÁMARA
   // ==========================================
-  private normalizarTexto(texto: string | undefined | null): string {
-    if (!texto) return '';
-    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' '); 
-  }
-
   cargarConfiguracion() {
     this.configuracionService.obtener().subscribe({
       next: (config) => {
@@ -605,11 +527,8 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.cargandoProductos = true;
     this.productoService.getAll('', true, 1, 10000).subscribe({
       next: (resp) => {
-        this.productosCache = resp.data.map(p => ({
-          ...p,
-          _searchIndex: this.normalizarTexto(`${p.nombre} ${p.codigo_barra} ${p.codigo_proveedor} ${p.categoria}`)
-        }));
-        
+        this.productosCache = resp.data;
+        if (this.busqueda) this.buscar(this.busqueda); // Por si ya estaban escribiendo
         this.cargandoProductos = false;
         this.cd.detectChanges();
         setTimeout(() => this.enfocarScanner(), 100);
@@ -647,7 +566,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.mostrarCamara = false; 
     
     // Simula comportamiento de Enter pero directamente con el código de la cámara
-    const coincidenciaExacta = this.productosCache.find(p => p.codigo_barra === codigo || p.codigo_proveedor?.toLowerCase() === codigo.toLowerCase());
+    const coincidenciaExacta = buscarPorCodigo(this.productosCache, codigo);
     if (coincidenciaExacta) {
         this.agregarAlCarrito(coincidenciaExacta);
     } else {

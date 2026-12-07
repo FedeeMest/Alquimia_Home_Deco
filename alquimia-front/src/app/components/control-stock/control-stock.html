@@ -46,7 +46,7 @@
             
             <div class="w-full md:w-1/3">
                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Filtrar por Categoría</label>
-                <select [(ngModel)]="categoriaSeleccionada" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 outline-none transition-all shadow-inner font-medium text-slate-800 cursor-pointer">
+                <select [(ngModel)]="categoriaSeleccionada" (ngModelChange)="alFiltrar()" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 outline-none transition-all shadow-inner font-medium text-slate-800 cursor-pointer">
                     <option value="TODAS">Ver Todas las Categorías</option>
                     <option *ngFor="let cat of categorias" [value]="cat">{{ cat }}</option>
                 </select>
@@ -61,7 +61,8 @@
                     <input 
                         #inputBusqueda
                         type="text" 
-                        [(ngModel)]="busqueda" 
+                        [(ngModel)]="busqueda" (ngModelChange)="alFiltrar()"
+                        (keydown.enter)="inputBusqueda.select()"
                         placeholder="Buscar nombre o escanear código en esta categoría..." 
                         class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 outline-none transition-all shadow-inner font-medium text-slate-800"
                         [disabled]="cargando"
@@ -123,6 +124,10 @@
                         </tr>
                     </tbody>
                 </table>
+                <button *ngIf="itemsFiltrados.length > limiteFilas" type="button" (click)="limiteFilas = limiteFilas + 100"
+                        class="w-full py-4 text-sm font-semibold text-slate-600 hover:text-slate-900">
+                    Mostrar más ({{ limiteFilas }} de {{ itemsFiltrados.length }})
+                </button>
             </div>
             
             <div class="bg-slate-50 p-4 border-t border-slate-200 flex justify-between items-center z-10">

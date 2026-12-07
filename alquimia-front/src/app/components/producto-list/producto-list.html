@@ -72,8 +72,8 @@
                     type="text" 
                     enterkeyhint="search"
                     name="terminoBusqueda"
-                    [(ngModel)]="terminoBusqueda" 
-                    placeholder="Buscar producto..." 
+                    [(ngModel)]="terminoBusqueda" (ngModelChange)="buscar()" 
+                    placeholder="Nombre, código, proveedor..." 
                     class="pl-10 pr-20 w-full rounded-xl border-slate-200 bg-white focus:border-slate-400 focus:ring-slate-400 shadow-sm py-2.5 text-sm font-medium transition-all"
                 >
                 

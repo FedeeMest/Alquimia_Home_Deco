@@ -63,7 +63,7 @@
             autocomplete="off"
             [(ngModel)]="codigoLeido" 
             (blur)="mantenerFoco()"
-            placeholder="Escanea o escribe..." 
+            placeholder="Código o nombre..." 
             class="block w-full pl-10 pr-24 py-4 border-2 border-slate-300 rounded-xl leading-5 bg-white placeholder-slate-400 focus:outline-none focus:border-slate-500 focus:ring-slate-500 sm:text-xl text-center shadow-lg transition-all"
             [ngClass]="{'caret-transparent': !tecladoManual}"
         >
@@ -100,6 +100,16 @@
         <div *ngIf="!error" class="text-slate-400 text-lg">
             {{ mensaje }}
         </div>
+    </div>
+
+    <div *ngIf="resultados.length > 0" class="w-full max-w-lg mt-3 bg-white rounded-xl shadow-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+        <button *ngFor="let p of resultados" type="button" (click)="elegirProducto(p)" class="w-full flex justify-between items-center gap-4 px-4 py-3 text-left hover:bg-slate-50">
+            <span class="min-w-0">
+                <span class="block font-bold text-slate-800">{{ p.nombre }}</span>
+                <span class="block text-xs text-slate-500">{{ p.codigo_barra || p.codigo_proveedor || 'S/C' }}<ng-container *ngIf="p.tamano"> · {{ p.tamano }}</ng-container></span>
+            </span>
+            <span class="font-mono font-bold text-emerald-600 whitespace-nowrap">{{ p.precio_efectivo | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+        </button>
     </div>
 
     <div *ngIf="producto" class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up border border-slate-100">

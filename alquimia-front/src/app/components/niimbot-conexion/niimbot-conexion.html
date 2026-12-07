@@ -1,0 +1,13 @@
+<div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+    <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+        <span class="w-2.5 h-2.5 rounded-full"
+              [ngClass]="niimbot.estado() === 'desconectada' ? 'bg-slate-400' : niimbot.lista() ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'"></span>
+        Impresora {{ niimbot.estado() }}
+    </div>
+    <div *ngIf="niimbot.estado() === 'desconectada'" class="flex gap-2 mt-3">
+        <button *ngIf="niimbot.soportaUsb" type="button" (click)="niimbot.conectar('usb')" class="flex-1 px-3 py-2 bg-white border border-slate-300 hover:border-indigo-500 text-slate-800 text-sm font-semibold rounded-lg transition-colors">Conectar por USB</button>
+        <button *ngIf="niimbot.soportaBluetooth" type="button" (click)="niimbot.conectar('bluetooth')" class="flex-1 px-3 py-2 bg-white border border-slate-300 hover:border-indigo-500 text-slate-800 text-sm font-semibold rounded-lg transition-colors">Conectar por Bluetooth</button>
+        <p *ngIf="!niimbot.soportaUsb && !niimbot.soportaBluetooth" class="text-sm text-red-600">Este navegador no puede imprimir etiquetas. Abrí la app en Chrome o Edge, en una computadora o un Android.</p>
+    </div>
+    <p *ngIf="niimbot.error()" role="alert" class="text-sm text-red-600 mt-3">{{ niimbot.error() }}</p>
+</div>

@@ -1,7 +1,7 @@
 <ng-template #filtrosTemplate>
     <div class="space-y-5 animate-fade-in-up">
         <div class="relative group">
-            <input type="text" [(ngModel)]="terminoBusqueda" (keyup)="aplicarFiltros()" placeholder="Buscar producto..." 
+            <input type="text" [(ngModel)]="terminoBusqueda" (ngModelChange)="aplicarFiltros()" placeholder="Buscar producto..." 
                 class="w-full pl-4 pr-10 py-2.5 rounded-md border border-slate-300 bg-slate-50 focus:bg-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 text-sm shadow-sm transition-all duration-300 outline-none">
             <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                 <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>

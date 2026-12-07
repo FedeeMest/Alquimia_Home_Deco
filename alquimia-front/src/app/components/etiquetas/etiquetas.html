@@ -1,0 +1,93 @@
+<div class="max-w-5xl mx-auto animate-fade-in-up">
+    <div class="mb-6">
+        <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight">Imprimir Etiquetas</h1>
+        <p class="text-slate-500 font-medium mt-1">Elegí los productos y la cantidad, e imprimí todo junto.</p>
+    </div>
+
+    <app-niimbot-conexion class="block mb-4"></app-niimbot-conexion>
+
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-4 flex flex-col md:flex-row gap-3">
+        <input #inputBusqueda type="search" autocomplete="off" aria-label="Buscar producto"
+               [value]="busqueda()" (input)="buscar(inputBusqueda.value)" (keydown.enter)="seleccionarConEnter()"
+               placeholder="Buscar por nombre, código, proveedor... o escanear"
+               class="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 outline-none transition-all font-medium text-slate-800">
+        <button type="button" (click)="soloSeleccionados.set(!soloSeleccionados())" [attr.aria-pressed]="soloSeleccionados()"
+                class="px-4 py-3 rounded-xl border font-semibold text-sm transition-colors whitespace-nowrap"
+                [ngClass]="soloSeleccionados() ? 'bg-slate-800 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-800'">
+            Solo seleccionados ({{ seleccion().size }})
+        </button>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200">
+        @if (cargando()) {
+            <p class="py-16 text-center font-medium text-slate-500">Cargando productos...</p>
+        } @else if (errorCarga()) {
+            <div class="py-16 text-center">
+                <p class="font-medium text-slate-600">No se pudieron cargar los productos.</p>
+                <button type="button" (click)="cargarProductos()" class="mt-3 px-4 py-2 rounded-lg border border-slate-300 hover:border-slate-800 font-semibold text-sm text-slate-700">Reintentar</button>
+            </div>
+        } @else if (filtrados().length === 0) {
+            <p class="py-16 text-center font-medium text-slate-500">
+                {{ soloSeleccionados() && seleccion().size === 0 ? 'Todavía no seleccionaste ningún producto.' : 'No se encontraron productos.' }}
+            </p>
+        } @else {
+            <label class="flex items-center gap-4 px-4 py-3 border-b border-slate-200 bg-slate-50 rounded-t-2xl text-sm font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" class="h-5 w-5 shrink-0" [checked]="todosMarcados()" [disabled]="niimbot.ocupada()"
+                       #todos (change)="marcar(filtrados(), todos.checked)">
+                Seleccionar todos los de la lista ({{ filtrados().length }})
+            </label>
+
+            @for (item of visibles(); track item.id) {
+                <div class="flex items-center gap-3 px-4 border-b border-slate-100 last:border-b-0" [class.bg-indigo-50]="seleccion().has(item.id)">
+                    <label class="flex flex-1 min-w-0 items-center gap-4 py-3 cursor-pointer">
+                        <input type="checkbox" class="h-5 w-5 shrink-0" [checked]="seleccion().has(item.id)" [disabled]="niimbot.ocupada()"
+                               #casilla (change)="marcar([item], casilla.checked)">
+                        <span class="flex-1 min-w-0">
+                            <span class="block font-bold text-slate-800">{{ item.producto.nombre }}</span>
+                            <span class="block text-xs text-slate-500 mt-0.5">
+                                {{ item.producto.codigo_barra || item.producto.codigo_proveedor || 'S/C' }}@if (item.producto.tamano) { · {{ item.producto.tamano }} }@if (item.producto.proveedor) { · {{ item.producto.proveedor }} }
+                            </span>
+                        </span>
+                        <span class="font-mono font-bold text-slate-700 whitespace-nowrap">{{ item.precio | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                    </label>
+                    <div class="w-16 shrink-0">
+                        @if (seleccion().has(item.id)) {
+                            <input #copias type="number" min="1" [max]="maxCopias" [value]="seleccion().get(item.id)" [disabled]="niimbot.ocupada()"
+                                   (change)="cambiarCopias(item.id, copias)" (focus)="copias.select()"
+                                   [attr.aria-label]="'Cantidad de etiquetas de ' + item.producto.nombre"
+                                   class="w-full text-center py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 focus:border-slate-800 outline-none">
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (filtrados().length > visibles().length) {
+                <button type="button" (click)="mostrarMas()" class="w-full py-4 text-sm font-semibold text-slate-600 hover:text-slate-900">
+                    Mostrar más ({{ visibles().length }} de {{ filtrados().length }})
+                </button>
+            }
+        }
+    </div>
+
+    <div class="sticky bottom-0 mt-4 bg-white p-4 rounded-2xl shadow-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        @if (niimbot.estado() === 'imprimiendo') {
+            <span class="font-semibold text-slate-700" role="status">Imprimiendo: {{ niimbot.progreso().hechos }} de {{ niimbot.progreso().total }} productos listos</span>
+            <button type="button" (click)="niimbot.detener()" [disabled]="niimbot.deteniendo()"
+                    class="px-5 py-3 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 font-bold disabled:opacity-60">
+                {{ niimbot.deteniendo() ? 'Terminando la actual...' : 'Detener' }}
+            </button>
+        } @else {
+            <span class="font-semibold text-slate-700">
+                {{ seleccion().size }} {{ seleccion().size === 1 ? 'producto' : 'productos' }} · {{ totalEtiquetas() }} {{ totalEtiquetas() === 1 ? 'etiqueta' : 'etiquetas' }}
+            </span>
+            <div class="flex gap-3">
+                <button type="button" (click)="limpiarSeleccion()" [disabled]="seleccion().size === 0"
+                        class="px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold disabled:opacity-40">Limpiar</button>
+                <button type="button" (click)="imprimir()" [disabled]="!niimbot.lista() || seleccion().size === 0"
+                        class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ niimbot.lista() || seleccion().size === 0 ? 'Imprimir' : 'Conectá la impresora' }}
+                </button>
+            </div>
+        }
+    </div>
+</div>

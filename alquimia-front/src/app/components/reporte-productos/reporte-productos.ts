@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { coincideTexto, prepararConsulta } from '../../utils/busqueda';
 import { VentaService } from '../../services/venta.service';
 
 interface ProductoReporte {
@@ -77,10 +78,8 @@ export class ReporteProductosComponent implements OnInit {
   }
 
   get productosFiltrados(): ProductoReporte[] {
-    const q = this.busqueda.trim().toLowerCase();
-    const lista = q
-      ? this.productos.filter(p => p.nombre.toLowerCase().includes(q) || (p.categoria || '').toLowerCase().includes(q))
-      : this.productos.slice();
+    const consulta = prepararConsulta(this.busqueda);
+    const lista = this.productos.filter(p => coincideTexto(consulta, p.nombre, p.categoria));
 
     return lista.sort((a, b) =>
       this.orden === 'nombre' ? a.nombre.localeCompare(b.nombre) : b[this.orden] - a[this.orden]);

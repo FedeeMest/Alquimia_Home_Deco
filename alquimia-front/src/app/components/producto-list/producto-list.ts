@@ -4,6 +4,7 @@ import { ProductoService, ProductoResponse } from '../../services/producto.servi
 import { Producto } from '../../Interfaces/producto.interface';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { coincideProducto, normalizarTexto, prepararConsulta } from '../../utils/busqueda';
 import { NotificationService } from '../../services/notification.service';
 import { finalize } from 'rxjs/operators';
 import { jsPDF } from 'jspdf';
@@ -68,16 +69,6 @@ export class ProductoList implements OnInit, OnDestroy {
   }
 
   // Función para sanitizar textos: quita tildes, dobles espacios y pasa a minúsculas
-  private normalizarTexto(texto: string | undefined | null): string {
-    if (!texto) return '';
-    return texto
-      .normalize('NFD') // Separa las letras de sus acentos
-      .replace(/[\u0300-\u036f]/g, '') // Elimina los acentos
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, ' '); // Reemplaza múltiples espacios seguidos por uno solo
-  }
-
   // --- MÉTODOS DE MANEJO DE ESTADO ---
   restaurarEstado() {
     if (ProductoList.listState) {
@@ -318,36 +309,17 @@ export class ProductoList implements OnInit, OnDestroy {
     let filtrados = [...this.productosOriginales];
     
     // 1. PREPARAMOS EL TÉRMINO DE BÚSQUEDA
-    const terminoSaneado = this.normalizarTexto(this.terminoBusqueda);
-    // Dividimos la búsqueda en palabras individuales ("taza", "vidrio")
-    const palabrasBuscadas = terminoSaneado.split(' ').filter(p => p.length > 0);
-
-    const codProvFiltro = this.filtros.codigoProveedor.toLowerCase().trim();
+    const consulta = prepararConsulta(this.terminoBusqueda);
+    const codProvFiltro = normalizarTexto(this.filtros.codigoProveedor);
     const provNombreFiltro = this.filtros.proveedorNombre;
     const catFiltro = this.filtros.categoria;
 
     // 2. BÚSQUEDA PROFESIONAL (Tokenizada y Normalizada)
-    if (palabrasBuscadas.length > 0) {
-      filtrados = filtrados.filter(p => {
-        // Normalizamos también los campos de la base de datos para compararlos en igualdad de condiciones
-        const nombreDB = this.normalizarTexto(p.nombre);
-        const codBarraDB = this.normalizarTexto(p.codigo_barra);
-        const codProvDB = this.normalizarTexto(p.codigo_proveedor);
+    if (consulta.texto) filtrados = filtrados.filter(p => coincideProducto(p, consulta));
 
-        // CONDICIÓN: TODAS las palabras que el usuario tipeó deben existir en el producto.
-        // No importa el orden. Ej: si busca "doble taza", encontrará "Taza de vidrio doble"
-        return palabrasBuscadas.every(palabra => 
-          nombreDB.includes(palabra) || 
-          codBarraDB.includes(palabra) || 
-          codProvDB.includes(palabra)
-        );
-      });
-    }
-
-    // 3. FILTROS AVANZADOS (Se mantienen intactos porque funcionan perfecto)
     if (codProvFiltro !== '') {
       filtrados = filtrados.filter(p => 
-        (p.codigo_proveedor || '').toLowerCase().includes(codProvFiltro)
+        normalizarTexto(p.codigo_proveedor).includes(codProvFiltro)
       );
     }
 

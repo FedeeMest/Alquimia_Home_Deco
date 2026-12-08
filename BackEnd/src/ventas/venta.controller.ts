@@ -157,6 +157,8 @@ async function crearVenta(req: Request, res: Response) {
             
             detalle.precio_unitario_historico = precioFinal;
             detalle.subtotal = precioFinal * item.cantidad;
+            detalle.costo_unitario = Number(producto.precio_costo) || 0;
+            detalle.costo_estimado = detalle.costo_unitario === 0; // Sin costo cargado: se completa después
 
             nuevaVenta.detalles.add(detalle);
             totalVenta += detalle.subtotal;
@@ -486,9 +488,13 @@ async function cargarDetallesCobrados(em: any, filtros: FiltrosDetalle = {}) {
   return em.find(DetalleVenta, where, { populate: ['producto', 'venta'] }) as Promise<DetalleVenta[]>;
 }
 
+// Costo del día de la venta, no el actual del producto
+function costoDeDetalle(d: DetalleVenta): number {
+  return Number(d.costo_unitario ?? d.producto?.precio_costo ?? 0) * Number(d.cantidad);
+}
+
 function gananciaDeDetalle(d: DetalleVenta): number {
-  const costo = Number(d.producto?.precio_costo ?? 0) * Number(d.cantidad);
-  return Number(d.subtotal) - costo;
+  return Number(d.subtotal) - costoDeDetalle(d);
 }
 
 interface AcumuladoProducto {
@@ -524,7 +530,7 @@ function agruparPorProducto(detalles: DetalleVenta[]): AcumuladoProducto[] {
     };
 
     const subtotal = Number(d.subtotal);
-    const costo = Number(d.producto.precio_costo) * Number(d.cantidad);
+    const costo = costoDeDetalle(d);
 
     actual.cantidad += Number(d.cantidad);
     actual.recaudado += subtotal;

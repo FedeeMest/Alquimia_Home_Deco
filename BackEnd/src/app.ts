@@ -13,6 +13,9 @@ import { initSemillas } from './shared/db/seeds.js';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { clienteRouter } from './cliente/cliente.routes.js';
+import { completarCostos, crearColumnasCosto } from './reportes/costos.migracion.js';
+import { powerbiRouter } from './reportes/powerbi.routes.js';
+import { crearVistas } from './reportes/vistas.js';
 import { eventoRouter } from './evento/evento.routes.js';
 
 const app = express();
@@ -65,6 +68,7 @@ app.use('/api/configuracion',configuracionRouter); // Rutas de configuración pr
 app.use('/api/cierre_caja',cierreRouter); // Rutas de cierre de caja protegidas por authMiddleware dentro de cierre.routes.ts
 app.use('/api/clientes', clienteRouter);
 app.use('/api/eventos', eventoRouter);
+app.use('/api/powerbi', powerbiRouter); // Solo lectura, con su propia clave (POWERBI_CLAVE)
 
 // Ruta Base (Health Check)
 app.get('/', (req, res) => {
@@ -79,7 +83,11 @@ app.use((_, res) => {
 // Inicialización del Servidor
 async function startServer() {
     try {
+        await crearColumnasCosto(); // Si falla, no se arranca: no se podrían registrar ventas
         await syncSchema();
+        // Si algo de esto falla, la app funciona igual y se reintenta en el próximo arranque
+        await completarCostos().catch((error) => console.error('❌ No se pudieron completar los costos:', error));
+        await crearVistas().catch((error) => console.error('❌ No se pudieron crear las vistas de Power BI:', error));
         await initSemillas();
         console.log('✅ Base de datos sincronizada y semillas cargadas');
 
@@ -89,6 +97,7 @@ async function startServer() {
         });
     } catch (error) {
         console.error('❌ Error al iniciar el servidor:', error);
+        process.exit(1);
     }
 }
 

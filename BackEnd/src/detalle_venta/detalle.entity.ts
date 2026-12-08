@@ -23,5 +23,13 @@ export class DetalleVenta {
     precio_unitario_historico!: number; 
 
     @Property({ type: 'decimal', precision: 10, scale: 2 })
-    subtotal!: number; 
+    subtotal!: number;
+
+    // Costo del producto el día de la venta. Queda fijo aunque después cambie el del producto
+    @Property({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+    costo_unitario?: number;
+
+    // true: la venta es anterior a que se guardara el costo, o el producto no lo tenía cargado
+    @Property({ default: false })
+    costo_estimado: boolean = false;
 }

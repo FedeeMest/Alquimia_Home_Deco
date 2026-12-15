@@ -163,7 +163,10 @@
     <div class="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50">
         <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 text-xs font-bold shadow-sm">
-                {{ authService.currentUser().substring(0,2).toUpperCase() }}
+                <ng-container *ngIf="authService.currentUser(); else sinNombre">{{ authService.currentUser().substring(0,2).toUpperCase() }}</ng-container>
+                <ng-template #sinNombre>
+                    <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+                </ng-template>
             </div>
             
             <div class="flex-1 min-w-0">

@@ -27,7 +27,10 @@ export class LoginComponent {
   }
 
   onSubmit() {
-    if (!this.username || !this.password) return;
+    if (!this.username || !this.password) {
+      this.notif.show(!this.username ? 'Escribí tu nombre de usuario' : 'Escribí tu contraseña', 'warning');
+      return;
+    }
 
     this.loading = true;
 

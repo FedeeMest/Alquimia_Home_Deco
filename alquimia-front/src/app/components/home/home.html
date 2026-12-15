@@ -38,6 +38,32 @@
     </div>
 
 
+
+    <!-- Productos destacados: invita a entrar al catálogo -->
+    <div *ngIf="destacados().length > 0" class="bg-white pt-12 pb-4 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <div class="flex items-end justify-between gap-4 mb-6">
+                <h2 class="text-2xl md:text-4xl font-extrabold text-black tracking-tight">Algunos de nuestros productos</h2>
+                <a routerLink="/catalogo" class="hidden sm:inline-flex shrink-0 text-sm font-bold text-slate-600 hover:text-black underline underline-offset-4">Ver todo el catálogo</a>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+                <a *ngFor="let p of destacados()" [routerLink]="['/catalogo']" [queryParams]="{ producto: p.id }"
+                   class="group bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow">
+                    <div class="aspect-square bg-white p-3 flex items-center justify-center border-b border-slate-100 overflow-hidden">
+                        <img [src]="p.imagenUrl" [alt]="p.nombre" loading="lazy" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500">
+                    </div>
+                    <div class="p-3 sm:p-4">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{{ p.categoria }}</p>
+                        <p class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug mt-0.5">{{ p.nombre }}</p>
+                        <p class="text-base font-bold text-slate-900 mt-2">{{ (p.precio_tarjeta || p.precio) | currency:'ARS':'symbol-narrow':'1.0-0' }}</p>
+                        <p *ngIf="p.precio_efectivo" class="text-xs font-bold text-emerald-600">{{ p.precio_efectivo | currency:'ARS':'symbol-narrow':'1.0-0' }} <span class="font-medium text-emerald-600/70">efectivo / transf.</span></p>
+                    </div>
+                </a>
+            </div>
+            <a routerLink="/catalogo" class="sm:hidden mt-5 flex justify-center min-h-[44px] items-center rounded-full border border-slate-300 font-bold text-sm text-slate-800">Ver todo el catálogo</a>
+        </div>
+    </div>
+
     <div class="bg-white py-12 px-4 animate-fade-in-up opacity-0" style="animation-delay: 350ms;">
         <div class="container mx-auto max-w-5xl">
             <div class="bg-emerald-50/80 border border-emerald-200 rounded-[2rem] p-6 sm:p-10 shadow-sm">
@@ -96,8 +122,8 @@
                             </div>
                             <div>
                                 <h3 class="text-xl font-black text-black mb-2 tracking-tight">Mercado Don Bosco</h3>
-                                <p class="text-slate-600 mb-1 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Hipólito Yrigoyen 2958, Funes</p>
-                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Horarios:</span> a Definir</p>
+                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Hipólito Yrigoyen 2958, Funes</p>
+                                
                                 <a href="https://www.google.com/maps/dir/?api=1&destination=-32.92893,-60.8125" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-500 hover:text-black transition-colors group">
                                     Ver indicaciones 
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
@@ -113,8 +139,8 @@
                             </div>
                             <div>
                                 <h3 class="text-xl font-black text-black mb-2 tracking-tight">Al Volo</h3>
-                                <p class="text-slate-600 mb-1 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Schweitzer 9020, Rosario</p>
-                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Horarios:</span> a Definir</p>
+                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Schweitzer 9020, Rosario</p>
+                                
                                 <a href="https://www.google.com/maps/dir/?api=1&destination=-32.91438,-60.76021" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-500 hover:text-black transition-colors group">
                                     Ver indicaciones 
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
@@ -245,8 +271,8 @@
                             </div>
                             <div>
                                 <h3 class="text-xl font-black text-black mb-2 tracking-tight">Mercado Don Bosco</h3>
-                                <p class="text-slate-600 mb-1 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Hipólito Yrigoyen 2958, Funes</p>
-                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Horarios:</span> a Definir</p>
+                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Hipólito Yrigoyen 2958, Funes</p>
+                                
                                 <a href="https://www.google.com/maps/dir/?api=1&destination=-32.92893,-60.8125" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-500 hover:text-black transition-colors group">
                                     Ver indicaciones 
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
@@ -262,8 +288,8 @@
                             </div>
                             <div>
                                 <h3 class="text-xl font-black text-black mb-2 tracking-tight">Al Volo</h3>
-                                <p class="text-slate-600 mb-1 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Schweitzer 9020, Rosario</p>
-                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Horarios:</span> a Definir</p>
+                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Schweitzer 9020, Rosario</p>
+                                
                                 <a href="https://www.google.com/maps/dir/?api=1&destination=-32.91438,-60.76021" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-500 hover:text-black transition-colors group">
                                     Ver indicaciones 
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
@@ -367,8 +393,8 @@
                             </div>
                             <div>
                                 <h3 class="text-xl font-black text-black mb-2 tracking-tight">Mercado Don Bosco</h3>
-                                <p class="text-slate-600 mb-1 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Hipólito Yrigoyen 2958, Funes</p>
-                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Horarios:</span> a Definir</p>
+                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Hipólito Yrigoyen 2958, Funes</p>
+                                
                                 <a href="https://www.google.com/maps/dir/?api=1&destination=-32.92893,-60.8125" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-500 hover:text-black transition-colors group">
                                     Ver indicaciones 
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
@@ -384,8 +410,8 @@
                             </div>
                             <div>
                                 <h3 class="text-xl font-black text-black mb-2 tracking-tight">Al Volo</h3>
-                                <p class="text-slate-600 mb-1 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Schweitzer 9020, Rosario</p>
-                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Horarios:</span> a Definir</p>
+                                <p class="text-slate-600 mb-4 text-sm"><span class="font-bold text-slate-900">Dirección:</span> Schweitzer 9020, Rosario</p>
+                                
                                 <a href="https://www.google.com/maps/dir/?api=1&destination=-32.91438,-60.76021" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-500 hover:text-black transition-colors group">
                                     Ver indicaciones 
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>

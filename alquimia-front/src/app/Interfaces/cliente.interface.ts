@@ -6,4 +6,6 @@ export interface Cliente {
     tipo: string;
     notas?: string;
     activo: boolean;
+    saldo_pendiente?: number;   // suma de ventas fiadas sin cobrar
+    ventas_pendientes?: number;
 }

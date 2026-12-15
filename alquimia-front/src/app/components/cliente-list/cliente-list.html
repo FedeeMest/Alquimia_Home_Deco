@@ -77,6 +77,11 @@
                 <div class="min-w-0 flex-1">
                     <div class="font-bold text-slate-800 truncate">{{ c.nombre }}</div>
                     <div class="text-xs text-slate-500 truncate">{{ c.telefono || c.email || 'Sin contacto' }}</div>
+                    <a *ngIf="c.saldo_pendiente > 0" [routerLink]="['/admin/ventas']" [queryParams]="{ estado: 'PENDIENTE', cliente: c.id }"
+                   class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold hover:bg-amber-100"
+                   title="Ver ventas pendientes de este cliente">
+                    Debe {{ c.saldo_pendiente | currency:'ARS':'symbol-narrow':'1.0-0' }} · {{ c.ventas_pendientes }} {{ c.ventas_pendientes === 1 ? 'venta' : 'ventas' }}
+                </a>
                 </div>
                 <span [ngClass]="{
                     'bg-slate-100 text-slate-700 border-slate-200': c.tipo === 'Minorista',
@@ -151,6 +156,11 @@
                         <td class="px-6 py-4">
                             <div class="font-medium text-slate-700">{{ c.cuit || '-' }}</div>
                             <div class="text-xs text-slate-400 mt-0.5">{{ c.telefono || c.email || 'Sin contacto' }}</div>
+                            <a *ngIf="c.saldo_pendiente > 0" [routerLink]="['/admin/ventas']" [queryParams]="{ estado: 'PENDIENTE', cliente: c.id }"
+                   class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold hover:bg-amber-100"
+                   title="Ver ventas pendientes de este cliente">
+                    Debe {{ c.saldo_pendiente | currency:'ARS':'symbol-narrow':'1.0-0' }} · {{ c.ventas_pendientes }} {{ c.ventas_pendientes === 1 ? 'venta' : 'ventas' }}
+                </a>
                         </td>
 
                         <td class="px-6 py-4 text-sm text-slate-600 break-words max-w-[200px]">

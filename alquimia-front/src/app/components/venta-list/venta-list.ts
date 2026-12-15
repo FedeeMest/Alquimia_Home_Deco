@@ -1,7 +1,7 @@
 import { ConfirmService } from '../../services/confirm.service';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VentaService } from '../../services/venta.service';
 import { NotificationService } from '../../services/notification.service';
 import { ClienteService } from '../../services/cliente.service'; 
@@ -24,6 +24,7 @@ export class VentaListComponent implements OnInit {
   private clienteService = inject(ClienteService); 
   private notif = inject(NotificationService);
   private cd = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
   private notificationService = inject(NotificationService);
   
   ventas: Venta[] = [];
@@ -45,6 +46,12 @@ export class VentaListComponent implements OnInit {
   totalVentas: number = 0;
 
   ngOnInit() {
+    // Permite llegar filtrado, por ejemplo desde el saldo de un cliente: ?estado=PENDIENTE&cliente=3
+    const q = this.route.snapshot.queryParamMap;
+    const estado = q.get('estado');
+    if (estado === 'COBRADA' || estado === 'PENDIENTE' || estado === 'ANULADA') this.filtroEstado = estado;
+    if (q.get('cliente')) this.clienteIdFiltro = q.get('cliente')!;
+
     this.cargarClientes(); 
     this.cargarVentas();
   }
@@ -208,7 +215,7 @@ exportarPDF() {
         return [
           fechaFormateada, 
           venta.cliente?.nombre || 'Consumidor Final',
-          venta.metodo_pago === 'TARJETA_LOCAL' ? 'T. Local' : (venta.metodo_pago || '-'),
+          venta.metodo_pago === 'TARJETA_LOCAL' ? 'Tarj. local' : (venta.metodo_pago || '-'),
           `$${totalVenta}`
         ];
       });

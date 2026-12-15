@@ -237,10 +237,10 @@
                   
                   <div class="flex flex-col">
                       <span class="text-base font-extrabold text-slate-800 transition-colors" [ngClass]="{'text-emerald-700': productoForm.get('publicarEnWeb')?.value}">
-                          {{ productoForm.get('publicarEnWeb')?.value ? 'Público (Online)' : 'Borrador Oculto' }}
+                          {{ productoForm.get('publicarEnWeb')?.value ? 'Se muestra en el catálogo' : 'No se muestra en el catálogo' }}
                       </span>
                       <span class="text-xs font-medium transition-colors mt-0.5" [ngClass]="productoForm.get('publicarEnWeb')?.value ? 'text-emerald-600/80' : 'text-slate-400 group-hover/toggle:text-slate-500'">
-                          {{ productoForm.get('publicarEnWeb')?.value ? 'Visible en el catálogo web' : 'Solo para uso interno' }}
+                          {{ productoForm.get('publicarEnWeb')?.value ? 'Los clientes lo ven en la web' : 'Solo lo ven ustedes en el sistema' }}
                       </span>
                   </div>
 

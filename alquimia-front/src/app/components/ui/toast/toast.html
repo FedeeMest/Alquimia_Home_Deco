@@ -1,7 +1,8 @@
-<div class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none">
+<!-- En el celular los avisos salen abajo (no tapan la barra de arriba ni el menú); en la computadora, arriba a la derecha -->
+<div class="fixed z-[9999] flex flex-col gap-3 pointer-events-none left-3 right-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] md:left-auto md:bottom-auto md:top-5 md:right-5">
     @for (toast of notificationService.toasts(); track toast.id) {
         
-        <div class="pointer-events-auto transform transition-all duration-300 animate-slide-in shadow-2xl rounded-xl bg-white border border-slate-100 p-4 min-w-[300px] flex justify-between items-center">
+        <div class="pointer-events-auto transform transition-all duration-300 animate-slide-in shadow-2xl rounded-xl bg-white border border-slate-100 p-4 md:min-w-[300px] flex justify-between items-center">
             
             <div class="flex items-center gap-3">
                 <div class="inline-flex items-center justify-center shrink-0 w-10 h-10 rounded-lg"

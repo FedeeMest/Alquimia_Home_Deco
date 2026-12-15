@@ -189,7 +189,9 @@
         </div>
     </div>
 
-    <div class="w-full lg:w-96 bg-white rounded-xl shadow-md border border-slate-200 p-4 lg:p-6 flex flex-col h-auto lg:h-full overflow-y-auto custom-scrollbar z-40">
+    <div class="w-full lg:w-96 bg-white rounded-xl shadow-md border border-slate-200 p-4 lg:p-6 flex flex-col h-auto lg:h-full lg:min-h-0 z-40">
+        <!-- Datos de la venta: se desplazan; el total y el botón de cobrar quedan fijos abajo -->
+        <div class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto custom-scrollbar lg:-mx-2 lg:px-2">
 
         <h2 class="text-sm lg:text-base font-bold mb-3 text-slate-800 uppercase tracking-widest flex items-center gap-2">
             <span>Configuración</span>
@@ -365,7 +367,9 @@
 
         <div class="hidden lg:block flex-1"></div>
 
-        <div class="hidden md:block mt-auto border-t border-slate-200 pt-4">
+        </div>
+
+        <div class="hidden md:block shrink-0 mt-auto border-t border-slate-200 pt-4 bg-white">
             <div class="flex justify-between items-end mb-4">
                 <span class="text-xl lg:text-2xl font-medium text-slate-500">Total</span>
                 <span class="text-4xl lg:text-5xl font-bold text-slate-900 tracking-tighter">

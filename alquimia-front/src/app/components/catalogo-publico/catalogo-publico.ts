@@ -70,6 +70,8 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
   private readonly CARRITO_KEY = 'alquimia_carrito'; // NUEVO
  
   ngOnInit() {
+    // Deja lugar abajo para la barra de Filtros/Carrito del celular (así no tapa el pie de página)
+    document.body.classList.add('con-barra-inferior');
  
     // --- NUEVO: SEO y Meta Tags para el Catálogo ---
     this.title.setTitle('Catálogo | Alquimia Home Deco');
@@ -102,6 +104,7 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
  
   // Se ejecuta automáticamente al salir del componente / cambiar de ruta
   ngOnDestroy() {
+    document.body.classList.remove('con-barra-inferior');
     document.body.style.overflow = 'auto';
   }
  
@@ -580,6 +583,11 @@ seleccionarVariante(producto: any) {
     return this.carrito.reduce((total, item) => total + item.cantidad, 0);
   }
  
+  // Formato de precio para el mensaje de WhatsApp: $ 36.000
+  private pesos(valor: number): string {
+    return '$ ' + Math.round(Number(valor) || 0).toLocaleString('es-AR');
+  }
+
   enviarPedidoWhatsApp() {
     if (this.carrito.length === 0) return;
  
@@ -590,14 +598,15 @@ seleccionarVariante(producto: any) {
       const precioT = item.producto.precio_tarjeta || item.producto.precio;
       const precioE = item.producto.precio_efectivo || precioT;
  
-      mensaje += `${index + 1}. *${item.producto.nombre}* (x${item.cantidad})\n`;
-      mensaje += `   💳 Tarjeta: $${precioT * item.cantidad}\n`;
-      mensaje += `   💵 Efectivo: $${precioE * item.cantidad}\n\n`;
+      const tamano = item.producto.tamano ? ` - ${item.producto.tamano}` : '';
+      mensaje += `${index + 1}. *${item.producto.nombre}${tamano}* (x${item.cantidad})\n`;
+      mensaje += `   💳 Tarjeta: ${this.pesos(precioT * item.cantidad)}\n`;
+      mensaje += `   💵 Efectivo: ${this.pesos(precioE * item.cantidad)}\n\n`;
     });
  
     mensaje += `*TOTAL*\n`;
-    mensaje += `💳 *Tarjeta:* $${this.totalCarritoTarjeta}\n`;
-    mensaje += `💵 *Efectivo/Transferencia:* $${this.totalCarritoEfectivo}\n\n`;
+    mensaje += `💳 *Tarjeta:* ${this.pesos(this.totalCarritoTarjeta)}\n`;
+    mensaje += `💵 *Efectivo/Transferencia:* ${this.pesos(this.totalCarritoEfectivo)}\n\n`;
  
     // NUEVO: tracking de intención de compra (uno por cada producto del carrito)
     this.carrito.forEach(item => this.eventoService.registrar(item.producto.id, 'whatsapp'));

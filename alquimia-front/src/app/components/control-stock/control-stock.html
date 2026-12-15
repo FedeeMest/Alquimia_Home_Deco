@@ -1,13 +1,13 @@
-<div class="container mx-auto p-4 max-w-5xl animate-fade-in-up">
+<div class="container mx-auto p-0 md:p-4 max-w-5xl animate-fade-in-up">
     
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5 md:mb-8">
         <div>
-            <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight">Auditoría de Stock</h1>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">Auditoría de Stock</h1>
             <p class="text-slate-500 font-medium mt-1">Inventario rápido. Modificá las cantidades de lo que tengas a la vista.</p>
         </div>
     </div>
 
-    <div class="mb-14 max-w-md mx-auto px-4">
+    <div class="mb-12 md:mb-14 max-w-md mx-auto px-6">
         <div class="flex items-center">
             
             <div class="relative flex justify-center z-10 shrink-0">
@@ -72,15 +72,50 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden flex flex-col relative">
+        <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 md:overflow-hidden flex flex-col relative">
             
             <div *ngIf="cargando" class="absolute inset-0 bg-white/80 backdrop-blur-sm z-20 flex justify-center items-center flex-col gap-3">
                 <svg class="animate-spin h-10 w-10 text-slate-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 <span class="font-bold text-slate-600">Cargando base de datos...</span>
             </div>
 
-            <div class="overflow-x-auto overflow-y-auto max-h-[55vh] custom-scrollbar">
-                <table class="w-full text-left text-sm relative">
+            <div class="md:overflow-x-auto md:overflow-y-auto md:max-h-[55vh] custom-scrollbar">
+                <!-- Celular: una tarjeta por producto con el conteo a mano -->
+                <div class="md:hidden divide-y divide-slate-100">
+                    <div *ngIf="itemsVisibles.length === 0 && !cargando" class="py-14 px-4 text-center text-slate-400">
+                        <p class="font-medium text-base">No se encontraron productos.</p>
+                        <p class="text-xs mt-1">Intentá cambiar la categoría o limpiar el buscador.</p>
+                    </div>
+                    <div *ngFor="let item of itemsVisibles" class="p-4" [ngClass]="{'bg-blue-50/40': item.diferencia !== 0}">
+                        <div class="font-bold text-slate-800 leading-snug">{{ item.producto.nombre }}</div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">{{ item.producto.categoria || 'Sin Categoría' }}</span>
+                            <span class="text-sm font-bold text-slate-700">{{ item.producto.codigo_barra || 'S/C' }}</span>
+                        </div>
+                        <div class="flex items-center gap-3 mt-3">
+                            <div class="text-center w-16 shrink-0">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Sistema</span>
+                                <span class="block text-xl font-mono text-slate-500">{{ item.stockSistema }}</span>
+                            </div>
+                            <div class="flex items-center flex-1 justify-center gap-1.5">
+                                <button type="button" (click)="item.stockReal = (item.stockReal || 0) - 1; recalcularDiferencia(item)" [disabled]="(item.stockReal || 0) <= 0" aria-label="Restar uno"
+                                    class="w-11 h-11 rounded-xl border border-slate-300 bg-white text-xl font-bold text-slate-600 active:bg-slate-100 disabled:opacity-40">&minus;</button>
+                                <input type="number" inputmode="numeric" min="0" [(ngModel)]="item.stockReal" (ngModelChange)="recalcularDiferencia(item)" onclick="this.select()" aria-label="Stock contado"
+                                    class="w-20 h-11 text-center bg-white border-2 rounded-xl text-xl font-bold outline-none focus:ring-2"
+                                    [ngClass]="item.diferencia === 0 ? 'border-slate-300 focus:border-slate-800 focus:ring-slate-200' : 'border-blue-400 focus:border-blue-500 focus:ring-blue-200 text-blue-700'">
+                                <button type="button" (click)="item.stockReal = (item.stockReal || 0) + 1; recalcularDiferencia(item)" aria-label="Sumar uno"
+                                    class="w-11 h-11 rounded-xl border border-slate-300 bg-white text-xl font-bold text-slate-600 active:bg-slate-100">+</button>
+                            </div>
+                            <div class="w-12 shrink-0 text-center font-bold">
+                                <span *ngIf="item.diferencia === 0" class="text-slate-300">-</span>
+                                <span *ngIf="item.diferencia > 0" class="text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">+{{ item.diferencia }}</span>
+                                <span *ngIf="item.diferencia < 0" class="text-red-600 bg-red-50 px-2 py-1 rounded-lg border border-red-100">{{ item.diferencia }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="hidden md:table w-full text-left text-sm relative">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px] tracking-wider sticky top-0 z-10 shadow-sm">
                         <tr>
                             <th class="px-6 py-4">Producto</th>
@@ -130,12 +165,12 @@
                 </button>
             </div>
             
-            <div class="bg-slate-50 p-4 border-t border-slate-200 flex justify-between items-center z-10">
+            <div class="sticky bottom-0 md:static rounded-b-2xl bg-slate-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-4 border-t border-slate-200 flex justify-between items-center gap-3 z-10 shadow-[0_-6px_16px_rgba(15,23,42,0.08)] md:shadow-none">
                 <span class="text-sm font-bold text-slate-500">
-                    Cambios pendientes: <span [ngClass]="itemsConDiferencia.length > 0 ? 'text-blue-600' : ''">{{ itemsConDiferencia.length }}</span>
+                    <span class="hidden md:inline">Cambios pendientes:</span><span class="md:hidden">Cambios:</span> <span [ngClass]="itemsConDiferencia.length > 0 ? 'text-blue-600' : ''">{{ itemsConDiferencia.length }}</span>
                 </span>
-                <button (click)="avanzarPaso()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all active:scale-95">
-                    Siguiente: Revisar Cambios
+                <button (click)="avanzarPaso()" class="whitespace-nowrap bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-5 md:px-8 rounded-xl shadow-md transition-all active:scale-95">
+                    <span class="md:hidden">Revisar cambios</span><span class="hidden md:inline">Siguiente: Revisar Cambios</span>
                 </button>
             </div>
         </div>
@@ -156,8 +191,21 @@
         </div>
 
         <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
-            <div class="overflow-x-auto min-h-[250px] max-h-[50vh] custom-scrollbar">
-                <table class="w-full text-left text-sm relative">
+            <div class="md:overflow-x-auto md:min-h-[250px] md:max-h-[50vh] custom-scrollbar">
+                <!-- Celular: resumen de cambios en tarjetas -->
+                <div class="md:hidden divide-y divide-slate-100">
+                    <div *ngFor="let item of itemsConDiferencia" class="p-4 flex items-center gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-slate-800 leading-snug">{{ item.producto.nombre }}</div>
+                            <div class="text-xs font-mono text-slate-500 mt-0.5">{{ item.producto.codigo_barra || 'S/C' }}</div>
+                            <div class="text-sm text-slate-600 mt-1"><span class="font-mono">{{ item.stockSistema }}</span> &rarr; <span class="font-mono font-bold text-slate-800">{{ item.stockReal }}</span></div>
+                        </div>
+                        <span *ngIf="item.diferencia > 0" class="shrink-0 font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">+{{ item.diferencia }}</span>
+                        <span *ngIf="item.diferencia < 0" class="shrink-0 font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg border border-red-100">{{ item.diferencia }}</span>
+                    </div>
+                </div>
+
+                <table class="hidden md:table w-full text-left text-sm relative">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px] tracking-wider sticky top-0 z-10 shadow-sm">
                         <tr>
                             <th class="px-6 py-4">Producto</th>

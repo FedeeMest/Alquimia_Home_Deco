@@ -68,7 +68,7 @@
     <div class="w-full max-w-[1600px] mx-auto px-4 lg:px-8 relative z-10">
  
         <!-- Acceso rápido al producto más vendido (Manteles) -->
-        <div *ngIf="!cargando && categoriaManteles" class="w-full mb-5 sm:mb-6">
+        <div *ngIf="!cargando && categoriaManteles && !terminoBusqueda && productosFiltrados.length > 0" class="w-full mb-5 sm:mb-6">
             <button (click)="irACatalogoDeManteles()"
                 class="w-full flex items-center justify-between gap-3 sm:gap-4 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg pl-4 pr-4 py-3.5 sm:pl-5 sm:pr-5 sm:py-4 shadow-sm hover:shadow transition-all duration-200 active:scale-[0.99] text-left border-l-[3px] border-l-emerald-500">
                 <div class="min-w-0">
@@ -102,7 +102,18 @@
  
             <main class="flex-1 w-full min-w-0">
                 
-                <div class="md:hidden sticky top-[64px] z-30 bg-[#ebebeb] py-2 -mx-4 px-4 mb-4 overflow-x-auto shadow-sm [&::-webkit-scrollbar]:hidden" style="scrollbar-width: none; -ms-overflow-style: none;">
+                <div class="md:hidden sticky top-[64px] z-30 bg-[#ebebeb] pt-2 pb-2 -mx-4 px-4 mb-4 shadow-sm">
+                    <!-- Celular: buscador siempre a la vista -->
+                    <div class="relative mb-2">
+                        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                        <input type="search" [(ngModel)]="terminoBusqueda" (ngModelChange)="aplicarFiltros()" placeholder="Buscar producto..." enterkeyhint="search" aria-label="Buscar producto"
+                            class="w-full h-12 pl-11 pr-11 rounded-full border border-slate-300 bg-white text-base shadow-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 [&::-webkit-search-cancel-button]:hidden">
+                        <button *ngIf="terminoBusqueda" type="button" (click)="terminoBusqueda = ''; aplicarFiltros()" aria-label="Borrar búsqueda"
+                            class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full text-slate-400 active:bg-slate-100">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto [&::-webkit-scrollbar]:hidden -mx-4 px-4" style="scrollbar-width: none; -ms-overflow-style: none;">
                     <div class="flex items-center gap-2 w-max">
                         
                         <button (click)="categoriaSeleccionada = ''; aplicarFiltros()"
@@ -127,6 +138,7 @@
                             <svg class="w-4 h-4 transition-transform duration-200" [class.rotate-180]="ordenSeleccionado === 'precio_desc'" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
                         </button>
  
+                    </div>
                     </div>
                 </div>
                 <div *ngIf="productosOriginales.length === 0" class="bg-white rounded-md shadow-sm p-10 flex flex-col items-center justify-center text-center animate-fade-in-up">
@@ -349,20 +361,31 @@
     </div>
 </div> 
  
-<button *ngIf="!isFiltrosMobileOpen && !isCarritoOpen && !productoSeleccionado && productosOriginales.length > 0" 
-        (click)="abrirFiltrosMobile()" 
-        class="md:hidden fixed bottom-6 left-6 z-40 bg-slate-900 hover:bg-black text-white border-2 border-white/20 px-6 py-3 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 font-semibold flex items-center justify-center">
-    <div class="relative">
-        Filtros
-        <span *ngIf="cantidadFiltrosActivos > 0" class="absolute -top-3 -right-5 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-sm">
-            {{ cantidadFiltrosActivos }}
-        </span>
-    </div>
-</button>
+
  
+<!-- Celular: barra inferior con Filtros y Carrito (no tapa las tarjetas) -->
+<div *ngIf="!isFiltrosMobileOpen && !isCarritoOpen && !productoSeleccionado && productosOriginales.length > 0"
+     class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex gap-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+    <button (click)="abrirFiltrosMobile()"
+            class="h-12 px-5 rounded-full border border-slate-300 bg-white text-slate-800 font-semibold flex items-center gap-2 active:bg-slate-50">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" /></svg>
+        Filtros
+        <span *ngIf="cantidadFiltrosActivos > 0" class="bg-rose-500 text-white text-[11px] font-bold min-w-5 h-5 px-1 flex items-center justify-center rounded-full">{{ cantidadFiltrosActivos }}</span>
+    </button>
+    <button (click)="abrirCarrito()"
+            class="flex-1 h-12 px-4 rounded-full bg-slate-900 text-white font-semibold flex items-center justify-between gap-2 active:bg-black">
+        <span class="flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
+            Carrito
+            <span class="bg-emerald-500 text-white text-[11px] font-bold min-w-5 h-5 px-1 flex items-center justify-center rounded-full">{{ cantidadItemsCarrito }}</span>
+        </span>
+        <span *ngIf="cantidadItemsCarrito > 0" class="font-bold">{{ totalCarritoTarjeta | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+    </button>
+</div>
+
 <button *ngIf="!isCarritoOpen && !isFiltrosMobileOpen && !productoSeleccionado" 
-        (click)="abrirCarrito()" 
-        class="fixed bottom-6 right-6 z-40 bg-slate-900 text-white p-4 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
+        (click)="abrirCarrito()" aria-label="Ver carrito"
+        class="hidden md:flex fixed bottom-6 right-6 z-40 bg-slate-900 text-white p-4 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
     <div class="relative">
         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
         <span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full">
@@ -456,9 +479,10 @@
                 </div>
  
                 <button (click)="enviarPedidoWhatsApp()" [disabled]="carrito.length === 0" 
-                    class="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-md transition-all duration-200 active:scale-[0.98]">
-                    Confirmar pedido
+                    class="w-full bg-[#1fa855] hover:bg-[#1a9049] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-md transition-all duration-200 active:scale-[0.98]">
+                    <span class="flex items-center justify-center gap-2"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.04 21.5h-.01a9.45 9.45 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.46 9.48-9.46 2.53 0 4.9.99 6.69 2.78a9.4 9.4 0 0 1 2.77 6.69c0 5.22-4.25 9.46-9.46 9.46zm8.05-17.51A11.32 11.32 0 0 0 12.04.66C5.77.66.67 5.76.66 12.03c0 2 .52 3.96 1.52 5.69L.57 23.34l5.75-1.51a11.35 11.35 0 0 0 5.71 1.46h.01c6.27 0 11.37-5.1 11.38-11.37 0-3.04-1.18-5.89-3.33-8.04z"/></svg> Enviar pedido por WhatsApp</span>
                 </button>
+                <p class="text-[11px] text-slate-400 text-center mt-2">Se abre WhatsApp con tu pedido listo para enviar.</p>
             </div>
         </div>
     </div>

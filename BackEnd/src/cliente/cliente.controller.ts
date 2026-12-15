@@ -1,3 +1,4 @@
+import { wrap } from '@mikro-orm/core';
 import { Request, Response } from 'express';
 import { orm } from '../shared/db/orm.js';
 import { Cliente } from './cliente.entity.js';
@@ -38,9 +39,24 @@ export const findAll = async (req: Request, res: Response) => {
             offset: (page - 1) * limit
         });
 
-        // 5. Devolvemos la data + la metadata exacta que espera el frontend
+        // 5. Saldo pendiente (ventas fiadas sin cobrar) de los clientes de esta página
+        const saldos = new Map<number, { saldo: number; ventas: number }>();
+        const ids = clientes.map(c => c.id).filter(Boolean);
+        if (ids.length) {
+            const filas: any[] = await em.getConnection().execute(
+                `select cliente_id, sum(total) as saldo, count(*) as ventas from venta
+                 where estado = 'PENDIENTE' and cliente_id in (${ids.map(() => '?').join(',')})
+                 group by cliente_id`, ids);
+            for (const f of filas) saldos.set(Number(f.cliente_id), { saldo: Number(f.saldo) || 0, ventas: Number(f.ventas) || 0 });
+        }
+        const data = clientes.map(c => {
+            const s = saldos.get(c.id!);
+            return { ...wrap(c).toObject(), saldo_pendiente: s?.saldo ?? 0, ventas_pendientes: s?.ventas ?? 0 };
+        });
+
+        // 6. Devolvemos la data + la metadata exacta que espera el frontend
         res.status(200).json({ 
-            data: clientes,
+            data,
             meta: {
                 total: totalItems,
                 page: page,

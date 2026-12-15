@@ -1,8 +1,8 @@
-<div class="container mx-auto p-4 max-w-7xl animate-fade-in-up">
+<div class="container mx-auto p-0 md:p-4 max-w-7xl animate-fade-in-up">
     
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5 md:mb-8">
         <div>
-            <h1 class="text-3xl font-extrabold transition-colors tracking-tight"
+            <h1 class="text-2xl md:text-3xl font-extrabold transition-colors tracking-tight"
                 [ngClass]="{
                     'text-slate-800': filtroEstado === 'COBRADA',
                     'text-amber-600': filtroEstado === 'PENDIENTE',
@@ -23,43 +23,47 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <div class="bg-slate-100 p-1 rounded-xl flex gap-1">
+        <div class="flex flex-col md:flex-row md:items-center gap-3 w-full md:w-auto">
+            <div class="bg-slate-100 p-1 rounded-xl flex gap-1 w-full md:w-auto">
                 <button (click)="cambiarFiltro('COBRADA')" 
-                    class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2"
+                    class="flex-1 md:flex-none justify-center min-h-[40px] px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2"
                     [ngClass]="filtroEstado === 'COBRADA' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
                     Cobradas
                 </button>
                 <button (click)="cambiarFiltro('PENDIENTE')" 
-                    class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2"
+                    class="flex-1 md:flex-none justify-center min-h-[40px] px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2"
                     [ngClass]="filtroEstado === 'PENDIENTE' ? 'bg-white text-amber-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
                     Pendientes
                 </button>
                 <button (click)="cambiarFiltro('ANULADA')" 
-                    class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2"
+                    class="flex-1 md:flex-none justify-center min-h-[40px] px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2"
                     [ngClass]="filtroEstado === 'ANULADA' ? 'bg-white text-red-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
                     Papelera
                 </button>
             </div>
 
-            <button (click)="exportarPDF()" 
-                class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
+            <button (click)="exportarPDF()" [class.hidden]="!masOpciones"
+                class="order-last md:order-none md:!flex justify-center min-h-[44px] md:min-h-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                 </svg>
                 Exportar Ventas
             </button>
 
-            <a routerLink="/admin/nueva_venta" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
+            <a routerLink="/admin/nueva_venta" class="justify-center min-h-[44px] md:min-h-0 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                 </svg>
                 Nueva Venta
             </a>
+            <button type="button" (click)="masOpciones = !masOpciones" class="m-mas">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                {{ masOpciones ? 'Menos opciones' : 'Más opciones' }}
+            </button>
         </div>
     </div>
 
-    <div class="flex flex-col lg:flex-row items-stretch gap-4 mb-6 animate-fade-in-up">
+    <div class="flex flex-col lg:flex-row items-stretch gap-3 md:gap-4 mb-4 md:mb-6 animate-fade-in-up">
         
         <div class="flex-1 bg-white p-4 lg:p-5 rounded-2xl shadow-sm border border-slate-200">
             <div class="flex flex-col md:flex-row gap-4 items-end h-full">
@@ -124,10 +128,55 @@
             </div>
         </div>
     </div>
-    <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden flex flex-col animate-fade-in-up" 
+    <!-- Celular: ventas como tarjetas -->
+    <div class="md:hidden space-y-3 mb-3">
+        <div *ngIf="loading" class="m-card text-center text-slate-400 text-sm py-10">Cargando datos...</div>
+        <div *ngIf="!loading && ventas.length === 0" class="m-card text-center text-slate-400 text-sm py-10">No se encontraron ventas con los filtros aplicados.</div>
+        <ng-container *ngIf="!loading">
+        <div *ngFor="let v of ventas" class="m-card">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="font-bold text-slate-800 truncate">{{ v.cliente?.nombre || 'Consumidor Final' }}</div>
+                    <div class="text-xs text-slate-500 mt-0.5"><span class="font-mono">#{{ v.id }}</span> · {{ v.fecha | date:'dd/MM/yyyy' }} {{ v.fecha | date:'HH:mm' }}hs</div>
+                </div>
+                <div class="text-right flex-shrink-0">
+                    <div class="font-bold text-slate-800 font-mono text-lg leading-tight">{{ v.total | currency:'ARS':'symbol-narrow':'1.0-0' }}</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+                <span class="px-2 py-1 rounded border text-[10px] font-bold uppercase tracking-wide"
+                    [class.bg-emerald-50.border-emerald-100.text-emerald-700]="v.metodo_pago === 'EFECTIVO'"
+                    [class.bg-blue-50.border-blue-100.text-blue-700]="v.metodo_pago.includes('TARJETA')">
+                    {{ v.metodo_pago === 'TARJETA_LOCAL' ? 'T. Local' : v.metodo_pago }}
+                </span>
+                <span [ngClass]="{
+                    'text-emerald-600 bg-emerald-50': v.estado === 'COBRADA',
+                    'text-amber-600 bg-amber-50': v.estado === 'PENDIENTE',
+                    'text-red-600 bg-red-50': v.estado === 'ANULADA'
+                }" class="px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider">{{ v.estado }}</span>
+            </div>
+            <div class="m-acciones">
+                <a [routerLink]="['/admin/ventas', v.id]" class="m-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                    Ticket
+                </a>
+                <button *ngIf="v.estado === 'PENDIENTE'" (click)="cobrarVenta(v.id)" class="m-btn bg-emerald-50 border-emerald-100 text-emerald-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                    Cobrar
+                </button>
+                <button *ngIf="v.estado !== 'ANULADA'" (click)="anularVenta(v.id)" class="m-btn text-red-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                    Anular
+                </button>
+            </div>
+        </div>
+        </ng-container>
+    </div>
+
+    <div class="md:bg-white rounded-2xl md:shadow-xl shadow-slate-200/50 md:border border-slate-100 overflow-hidden flex flex-col animate-fade-in-up" 
          [ngClass]="{'border-red-100': filtroEstado === 'ANULADA', 'border-amber-100': filtroEstado === 'PENDIENTE'}">
         
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto hidden md:block">
             <table class="w-full text-left text-sm text-slate-600">
                 <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[11px] tracking-wider border-b border-slate-100">
                     <tr>
@@ -207,15 +256,15 @@
             </table>
         </div>
 
-        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="px-4 md:px-6 py-4 bg-slate-50 md:border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
             <span class="text-sm text-slate-500 font-medium">
                 Mostrando página <span class="font-bold text-slate-800">{{ paginaActual }}</span> de <span class="font-bold text-slate-800">{{ totalPaginas }}</span> (Total: {{ totalItems }} registros)
             </span>
             <div class="flex gap-2">
-                <button (click)="cambiarPagina(-1)" [disabled]="paginaActual === 1 || loading" class="px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-600 text-sm font-bold shadow-sm transition-all flex items-center gap-1">
+                <button (click)="cambiarPagina(-1)" [disabled]="paginaActual === 1 || loading" class="min-h-[44px] md:min-h-0 px-4 md:px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-600 text-sm font-bold shadow-sm transition-all flex items-center gap-1">
                     Anterior
                 </button>
-                <button (click)="cambiarPagina(1)" [disabled]="paginaActual >= totalPaginas || loading" class="px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-600 text-sm font-bold shadow-sm transition-all flex items-center gap-1">
+                <button (click)="cambiarPagina(1)" [disabled]="paginaActual >= totalPaginas || loading" class="min-h-[44px] md:min-h-0 px-4 md:px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-600 text-sm font-bold shadow-sm transition-all flex items-center gap-1">
                     Siguiente
                 </button>
             </div>

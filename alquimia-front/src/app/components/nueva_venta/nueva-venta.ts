@@ -48,6 +48,12 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   observaciones: string = '';
   total: number = 0; 
 
+  // Cantidad de unidades en el ticket (barra inferior del celular)
+  get unidadesEnCarrito(): number {
+    return this.carrito.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0);
+  }
+
+
   // Fecha editable, inicializada a hoy
   fechaSeleccionada: string = new Date().toISOString().substring(0, 10);
 

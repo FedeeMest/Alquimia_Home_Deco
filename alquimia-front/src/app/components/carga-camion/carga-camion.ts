@@ -17,6 +17,7 @@ import { forkJoin } from 'rxjs';
   templateUrl: './carga-camion.html'
 })
 export class CargaCamionComponent implements OnInit {
+  masOpciones = false; // celular: muestra acciones secundarias
   private productoService = inject(ProductoService);
   private clienteService = inject(ClienteService); // Inyectamos ClienteService
   private ventaService = inject(VentaService);     // Inyectamos VentaService

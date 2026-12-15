@@ -29,6 +29,7 @@ export class ProductoList implements OnInit, OnDestroy {
   loading = true;
   terminoBusqueda: string = '';
   verInactivos = false;
+  masOpciones = false; // celular: muestra acciones secundarias
 
   mostrarFiltros: boolean = false;
   categoriasDisponibles: string[] = [];

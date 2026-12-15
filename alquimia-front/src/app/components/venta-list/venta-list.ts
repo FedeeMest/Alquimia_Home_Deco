@@ -17,6 +17,7 @@ import autoTable from 'jspdf-autotable';
   templateUrl: './venta-list.html'
 })
 export class VentaListComponent implements OnInit {
+  masOpciones = false; // celular: muestra acciones secundarias
   private ventaService = inject(VentaService);
   private clienteService = inject(ClienteService); 
   private notif = inject(NotificationService);

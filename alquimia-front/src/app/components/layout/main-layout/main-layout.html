@@ -1,19 +1,34 @@
-<div class="flex h-screen bg-slate-50 overflow-hidden print:block">
+<div class="flex h-screen h-[100dvh] bg-slate-50 overflow-hidden print:block">
 
         <app-navbar class="flex-shrink-0"></app-navbar>
 
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative print:overflow-visible print:static">
 
-            <header class="md:hidden bg-slate-900 text-white h-16 flex items-center px-4 shadow-md flex-shrink-0 z-20 print:hidden">
-                <button (click)="toggleMobileMenu()" class="p-2 -ml-2 hover:bg-slate-800 rounded-md">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                    </svg>
-                </button>
-                <span class="ml-3 font-bold text-lg">Alquimia Home Deco</span>
-            </header>
+            <!-- Barra superior del celular: flotante, con el nombre de la pantalla -->
+            <div class="md:hidden flex-shrink-0 z-20 bg-slate-300 px-2.5 pb-1 pt-[max(0.625rem,env(safe-area-inset-top))] print:hidden">
+                <header class="bg-slate-900 text-white h-[60px] rounded-[20px] flex items-center gap-3 pl-2.5 pr-2 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.55)]">
+                    <button (click)="toggleMobileMenu()" aria-label="Abrir menú"
+                        class="w-[42px] h-[42px] flex items-center justify-center rounded-[14px] bg-white/10 active:bg-white/20 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-[22px] h-[22px]">
+                            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10" />
+                        </svg>
+                    </button>
+                    <div class="min-w-0 leading-tight">
+                        <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Alquimia</div>
+                        <div class="text-[19px] font-extrabold tracking-tight truncate">{{ titulo() }}</div>
+                    </div>
+                    @if (!enNuevaVenta()) {
+                        <a routerLink="/admin/nueva_venta" aria-label="Nueva venta"
+                            class="ml-auto w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-[14px] bg-emerald-500 active:bg-emerald-600 text-white shadow-[0_4px_14px_rgba(16,185,129,0.45)]">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" class="w-5 h-5">
+                                <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                            </svg>
+                        </a>
+                    }
+                </header>
+            </div>
 
-            <main class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth bg-slate-300 print:p-0 print:overflow-visible print:static">
+            <main class="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-8 scroll-smooth bg-slate-300 print:p-0 print:overflow-visible print:static">
                 <router-outlet></router-outlet>
             </main>
 

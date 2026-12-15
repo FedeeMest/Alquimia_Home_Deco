@@ -6,3 +6,20 @@
 body {
     @apply bg-gray-50 text-gray-800; /* Un fondo suave por defecto */
 }
+/* ===== Celular: usabilidad ===== */
+@layer components {
+    /* Tarjetas que reemplazan a las tablas en pantallas chicas */
+    .m-card { @apply bg-white rounded-2xl border border-slate-200 shadow-sm p-4; }
+    .m-grid { @apply grid grid-cols-2 gap-x-3 gap-y-2.5 mt-3; }
+    .m-label { @apply block text-[10px] font-bold uppercase tracking-wider text-slate-400; }
+    .m-val { @apply block text-sm font-semibold text-slate-700 break-words; }
+    .m-acciones { @apply flex gap-2 mt-3 pt-3 border-t border-slate-100; }
+    .m-btn { @apply flex-1 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-semibold text-sm active:bg-slate-100 transition-colors; }
+    /* Botón "Más opciones" que agrupa acciones secundarias */
+    .m-mas { @apply md:hidden w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-sm shadow-sm active:bg-slate-50; }
+}
+
+@media (max-width: 767px) {
+    /* Evita que el iPhone haga zoom al tocar un campo */
+    input, select, textarea { font-size: 16px !important; }
+}

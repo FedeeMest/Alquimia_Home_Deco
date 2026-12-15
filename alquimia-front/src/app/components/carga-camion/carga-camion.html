@@ -1,8 +1,8 @@
-<div class="container mx-auto p-4 max-w-7xl animate-fade-in-up">
+<div class="container mx-auto p-0 md:p-4 max-w-7xl animate-fade-in-up">
     
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5 md:mb-8">
         <div>
-            <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">
                 Control de Logística
             </h1>
             <p class="text-slate-500 font-medium mt-1">
@@ -10,18 +10,22 @@
             </p>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 items-center">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 items-center">
+            <button type="button" (click)="masOpciones = !masOpciones" class="m-mas">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                {{ masOpciones ? 'Menos opciones' : 'Exportar / Llenar / Vaciar' }}
+            </button>
 
-            <button (click)="generarPdfCarga()" 
-                class="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+            <button (click)="generarPdfCarga()" [class.hidden]="!masOpciones"
+                class="md:!flex min-h-[44px] md:min-h-0 w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0v-2.94a2.25 2.25 0 0 1 2.25-2.25h6a2.25 2.25 0 0 1 2.25 2.25v2.94ZM12 10.5h.008v.008H12v-.008Z" />
                 </svg>
                 Exportar PDF
             </button>
             
-            <button (click)="llenarTransporteMasivo()" 
-                class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+            <button (click)="llenarTransporteMasivo()" [class.hidden]="!masOpciones"
+                class="md:!flex min-h-[44px] md:min-h-0 w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                 </svg>
@@ -29,36 +33,36 @@
             </button>
 
             
-            <button (click)="vaciarCamion()" class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+            <button (click)="vaciarCamion()" [class.hidden]="!masOpciones" class="md:!flex min-h-[44px] md:min-h-0 w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" /></svg>
                 Vaciar Trasporte
             </button>
         </div>
     </div>
 
-    <div class="flex justify-center mb-6">
+    <div class="flex justify-center mb-4 md:mb-6">
         <div class="flex bg-slate-100 p-1.5 rounded-xl shadow-inner w-full sm:w-auto">
             <button (click)="cambiarVistaTabs('todos')" 
                     [class.bg-white]="vistaActual === 'todos'" [class.shadow]="vistaActual === 'todos'" [class.text-slate-800]="vistaActual === 'todos'"
-                    class="flex-1 sm:flex-none px-6 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all">
+                    class="flex-1 sm:flex-none px-2 sm:px-6 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all">
                 Todos
             </button>
             <button (click)="cambiarVistaTabs('camion')" 
                     [class.bg-white]="vistaActual === 'camion'" [class.shadow]="vistaActual === 'camion'" [class.text-blue-700]="vistaActual === 'camion'"
-                    class="flex-1 sm:flex-none px-6 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all flex items-center justify-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>
+                    class="flex-1 sm:flex-none px-2 sm:px-6 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 hidden sm:block"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>
                 En Transporte
             </button>
             <button (click)="cambiarVistaTabs('almacen')" 
                     [class.bg-white]="vistaActual === 'almacen'" [class.shadow]="vistaActual === 'almacen'" [class.text-emerald-700]="vistaActual === 'almacen'"
-                    class="flex-1 sm:flex-none px-6 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all flex items-center justify-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" /></svg>
+                    class="flex-1 sm:flex-none px-2 sm:px-6 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 hidden sm:block"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" /></svg>
                 En Almacén
             </button>
         </div>
     </div>
 
-    <div class="flex flex-col md:flex-row items-center gap-2 w-full mb-6">
+    <div class="flex flex-col md:flex-row items-center gap-2 w-full mb-4 md:mb-6">
         <form (ngSubmit)="buscar()" action="." class="w-full">
             <div class="relative w-full">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -67,7 +71,7 @@
                 <input type="text" enterkeyhint="search" name="terminoBusqueda" [(ngModel)]="terminoBusqueda" (ngModelChange)="buscar()" placeholder="Nombre, código, proveedor..." class="pl-10 pr-20 w-full rounded-xl border-slate-200 bg-white focus:border-slate-400 focus:ring-slate-400 shadow-sm py-2.5 text-sm font-medium transition-all">
                 <div class="absolute inset-y-0 right-0 flex items-center pr-1.5 gap-1">
                     <button type="button" *ngIf="terminoBusqueda" (click)="limpiar()" class="p-1 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors rounded-full"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" /></svg></button>
-                    <button type="submit" class="bg-slate-800 text-white p-1.5 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 transition-colors shadow-sm flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg></button>
+                    <button type="submit" class="bg-slate-800 text-white p-2 md:p-1.5 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 transition-colors shadow-sm flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg></button>
                 </div>
             </div>
         </form>
@@ -111,8 +115,36 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-300 overflow-hidden flex flex-col">
-        <div class="overflow-x-auto">
+    <!-- Celular: productos como tarjetas -->
+    <div class="md:hidden space-y-3 mb-3">
+        <div *ngIf="loading" class="m-card text-center text-slate-400 text-sm py-10">Cargando productos...</div>
+        <div *ngIf="!loading && productosPaginados.length === 0" class="m-card text-center text-slate-400 text-sm py-10">No hay productos en esta vista.</div>
+        <ng-container *ngIf="!loading">
+        <div *ngFor="let p of productosPaginados; trackBy: trackByProductoId" class="m-card">
+            <div class="font-bold text-slate-800 leading-snug">{{ p.nombre }}</div>
+            <div class="text-xs text-slate-500 mt-0.5"><span class="font-mono">{{ p.codigo_barra }}</span> · {{ p.categoria || 'Sin Categoría' }} · {{ p.proveedor || 'Sin Proveedor' }}</div>
+            <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+                <div class="rounded-xl bg-slate-50 border border-slate-100 py-2"><span class="m-label">Total</span><span class="block font-bold text-slate-700 text-lg">{{ p.stock || 0 }}</span></div>
+                <div class="rounded-xl bg-emerald-50 border border-emerald-100 py-2"><span class="m-label text-emerald-700">Almacén</span><span class="block font-bold text-emerald-600 text-lg">{{ (p.stock || 0) - (p.stock_camion || 0) }}</span></div>
+                <div class="rounded-xl bg-blue-50 border border-blue-100 py-2"><span class="m-label text-blue-700">Transporte</span><span class="block font-bold text-blue-600 text-lg">{{ p.stock_camion || 0 }}</span></div>
+            </div>
+            <div class="flex gap-2 mt-3 pt-3 border-t border-slate-100">
+                <input type="number" inputmode="numeric" min="1" [(ngModel)]="cantidadesIngresadas[p.id!]" placeholder="Cant."
+                       class="w-20 flex-shrink-0 min-h-[44px] rounded-xl border-2 border-slate-400 bg-white text-center font-bold text-slate-800 focus:ring-2 focus:ring-slate-400">
+                <button (click)="moverStock(p, cantidadesIngresadas[p.id!]?.toString() || '', 'camion'); cantidadesIngresadas[p.id!] = 0"
+                        class="flex-1 min-h-[44px] bg-blue-50 text-blue-700 font-bold text-xs uppercase rounded-xl border border-blue-100 active:bg-blue-100">A Camión</button>
+                <button (click)="moverStock(p, cantidadesIngresadas[p.id!]?.toString() || '', 'almacen'); cantidadesIngresadas[p.id!] = 0"
+                        class="flex-1 min-h-[44px] bg-emerald-50 text-emerald-700 font-bold text-xs uppercase rounded-xl border border-emerald-100 active:bg-emerald-100">A Almacén</button>
+            </div>
+            <button *ngIf="vistaActual === 'camion'"
+                    (click)="abrirModalVenta(p, cantidadesIngresadas[p.id!]?.toString() || ''); cantidadesIngresadas[p.id!] = 0"
+                    class="w-full mt-2 min-h-[44px] bg-orange-100 text-orange-700 font-bold text-xs uppercase rounded-xl border border-orange-200 active:bg-orange-200">Vender (feria)</button>
+        </div>
+        </ng-container>
+    </div>
+
+    <div class="md:bg-white rounded-2xl md:shadow-xl shadow-slate-200/50 md:border border-slate-300 overflow-hidden flex flex-col">
+        <div class="overflow-x-auto hidden md:block">
             <table class="w-full text-left text-sm text-slate-600">
                 <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[11px] tracking-wider border-b border-slate-300">
                     <tr>
@@ -176,15 +208,15 @@
             </table>
         </div>
 
-        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="px-4 md:px-6 py-4 md:border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span class="text-sm text-slate-500 font-medium">
                 Mostrando página <span class="font-bold text-slate-700">{{ page }}</span> de <span class="font-bold text-slate-700">{{ totalPages }}</span> (Total: {{ total }})
             </span>
             <div class="flex gap-2">
-                <button [disabled]="page === 1" (click)="cambiarPagina(-1)" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm transition-colors shadow-sm">
+                <button [disabled]="page === 1" (click)="cambiarPagina(-1)" class="min-h-[44px] md:min-h-0 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm transition-colors shadow-sm">
                     Anterior
                 </button>
-                <button [disabled]="page >= totalPages" (click)="cambiarPagina(1)" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm transition-colors shadow-sm">
+                <button [disabled]="page >= totalPages" (click)="cambiarPagina(1)" class="min-h-[44px] md:min-h-0 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm transition-colors shadow-sm">
                     Siguiente
                 </button>
             </div>

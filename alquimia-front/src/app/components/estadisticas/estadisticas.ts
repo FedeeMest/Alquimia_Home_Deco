@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, AfterViewInit, OnDestroy, ViewChild, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, ElementRef, OnInit, AfterViewInit, OnDestroy, ViewChild, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VentaService } from '../../services/venta.service';
@@ -65,6 +65,8 @@ interface GananciaFeria {
   templateUrl: './estadisticas.html'
 })
 export class EstadisticasComponent implements OnInit, AfterViewInit, OnDestroy {
+  /** true cuando se muestra dentro de la pantalla Estadísticas (con pestañas): oculta el título propio */
+  @Input() embebido = false;
   private ventaService = inject(VentaService);
   private eventoService = inject(EventoService);
   private cd = inject(ChangeDetectorRef);

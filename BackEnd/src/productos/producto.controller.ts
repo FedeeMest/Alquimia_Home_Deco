@@ -206,6 +206,25 @@ async function restaurar(req: Request, res: Response) {
     }
 }
 
+// Vista previa de un recálculo masivo: compara precios antes/después sin guardar nada
+export function resumenSimulacion(productos: Producto[], antes: Map<number, { tarjeta: number; efectivo: number }>) {
+    const cambios = productos
+        .map(p => {
+            const a = antes.get(p.id!) || { tarjeta: 0, efectivo: 0 };
+            return { id: p.id, nombre: p.nombre, codigo: p.codigo_barra, tarjeta_antes: a.tarjeta, tarjeta_despues: Number(p.precio_tarjeta) || 0, efectivo_antes: a.efectivo, efectivo_despues: Number(p.precio_efectivo) || 0 };
+        })
+        .filter(c => c.tarjeta_antes !== c.tarjeta_despues || c.efectivo_antes !== c.efectivo_despues);
+    // Ejemplos: los cambios más grandes primero
+    const ejemplos = [...cambios].sort((x, y) => Math.abs(y.tarjeta_despues - y.tarjeta_antes) - Math.abs(x.tarjeta_despues - x.tarjeta_antes)).slice(0, 5);
+    const suben = cambios.filter(c => c.tarjeta_despues > c.tarjeta_antes).length;
+    const bajan = cambios.filter(c => c.tarjeta_despues < c.tarjeta_antes).length;
+    return { simulacion: true, total_productos: productos.length, cambian: cambios.length, suben, bajan, ejemplos };
+}
+
+export function fotoPrecios(productos: Producto[]) {
+    return new Map(productos.map(p => [p.id!, { tarjeta: Number(p.precio_tarjeta) || 0, efectivo: Number(p.precio_efectivo) || 0 }]));
+}
+
 async function fixPrecios(req: Request, res: Response) {
     const em = orm.em.fork();
     try {
@@ -219,10 +238,19 @@ async function fixPrecios(req: Request, res: Response) {
 
         console.log(`⏳ Encontrados ${productos.length} productos sin precio. Calculando...`);
 
+        const simular = req.query.simular === '1';
+        const antes = fotoPrecios(productos);
+
         let contador = 0;
         for (const prod of productos) {
             await prod.calcularPrecios(); 
             contador++;
+        }
+
+        if (simular) {
+            const resumen = resumenSimulacion(productos, antes);
+            em.clear(); // no se guarda nada
+            return res.json(resumen);
         }
 
         await em.flush();
@@ -256,6 +284,14 @@ async function actualizarGananciasMasivo(req: Request, res: Response) {
         for (const prod of productos) {
             prod.ganancia = Number(nueva_ganancia);
             // Al hacer flush, MikroORM ejecutará calcularPrecios() automáticamente para cada uno
+        }
+
+        if (req.query.simular === '1') {
+            const antes = fotoPrecios(productos);
+            for (const prod of productos) await prod.calcularPrecios();
+            const resumen = resumenSimulacion(productos, antes);
+            em.clear(); // no se guarda nada
+            return res.json(resumen);
         }
 
         // 3. Guardamos todo en una sola transacción

@@ -115,9 +115,9 @@ export class ProductoForm implements OnInit {
       tamano: [''],
       stock: [0, [Validators.required, Validators.min(0)]],
       stock_minimo: [1, [Validators.required, Validators.min(0)]],
-      precio_compra: [0, [Validators.required, Validators.min(0)]],
+      precio_compra: [null as number | null, [Validators.required, Validators.min(0)]],
       tiene_iva: [false],
-      ganancia: [0, [Validators.required, Validators.min(0)]],
+      ganancia: [null as number | null, [Validators.required, Validators.min(0)]],
       
       ajuste_efectivo_tipo: ['DESCUENTO'],
       ajuste_efectivo_valor: [0],
@@ -224,7 +224,7 @@ export class ProductoForm implements OnInit {
           ajuste_tarjeta_tipo: 'RECARGO',
           ajuste_tarjeta_local_tipo: 'RECARGO',
           tiene_iva: false,
-          ganancia: 0
+          ganancia: null // vacío: así se nota que falta completarlo
         });
         this.calcularPrecios(); 
       },
@@ -309,10 +309,47 @@ export class ProductoForm implements OnInit {
     });
   }
 
+  // ===== Ayudas del formulario =====
+  codigosUsados = new Map<string, string>();
+  proximoCodigoLibre: string | null = null;
+
+  private readonly nombresCampos: Record<string, string> = {
+    nombre: 'Nombre', proveedor: 'Proveedor', categoria: 'Categoría',
+    precio_compra: 'Precio de compra', ganancia: '% Ganancia', stock: 'Stock', stock_minimo: 'Alerta mínimo',
+  };
+
+  /** Nombre del producto que ya usa el código escrito (o null si está libre) */
+  get codigoRepetido(): string | null {
+    const codigo = String(this.productoForm?.get('codigo_barra')?.value ?? '').trim();
+    return codigo ? this.codigosUsados.get(codigo) ?? null : null;
+  }
+
+  usarCodigoLibre() {
+    if (!this.proximoCodigoLibre) return;
+    this.productoForm.get('codigo_barra')?.setValue(this.proximoCodigoLibre);
+    this.productoForm.get('codigo_barra')?.markAsDirty();
+  }
+
+  campoInvalido(campo: string): boolean {
+    const c = this.productoForm.get(campo);
+    return !!c && c.invalid && (c.touched || c.dirty);
+  }
+
   guardarProducto() {
     if (this.productoForm.invalid) {
       this.productoForm.markAllAsTouched();
-      this.notificationService.show('Completa los campos requeridos', 'error');
+      const faltan = Object.keys(this.nombresCampos).filter(k => this.productoForm.get(k)?.invalid).map(k => this.nombresCampos[k]);
+      this.notificationService.show(`Revisá: ${faltan.join(', ') || 'los campos marcados en rojo'}`, 'error');
+      // Lleva la pantalla al primer campo con error
+      setTimeout(() => {
+        const primero = document.querySelector('form .ng-invalid[formControlName]') as HTMLElement | null;
+        primero?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        primero?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (this.codigoRepetido) {
+      this.notificationService.show(`El código ya lo usa "${this.codigoRepetido}"`, 'error');
       return;
     }
 
@@ -421,9 +458,20 @@ export class ProductoForm implements OnInit {
   this.productoService.getAll('', true, 1, 5000).subscribe({
     next: (resp) => {
       const set = new Set<string>();
+      const codigos = new Map<string, string>();
+      let maximo = 0;
       resp.data.forEach((p: any) => {
         if (p.tamano && p.tamano.trim()) set.add(p.tamano.trim());
+        const codigo = String(p.codigo_barra ?? '').trim();
+        if (codigo && p.id !== this.productId) {
+          codigos.set(codigo, p.nombre);
+          // Solo códigos internos cortos (hasta 6 dígitos): los de fábrica (EAN de 13) no cuentan
+          if (/^\d{1,6}$/.test(codigo)) maximo = Math.max(maximo, Number(codigo));
+        }
       });
+      this.codigosUsados = codigos;
+      this.proximoCodigoLibre = maximo > 0 ? String(maximo + 1) : null;
+      this.cd.markForCheck();
       this.tamanosDisponibles = Array.from(set).sort((a, b) => {
         const pa = this.parseTamano(a);
         const pb = this.parseTamano(b);

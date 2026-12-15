@@ -1,10 +1,11 @@
+import { ConfirmService } from '../../services/confirm.service';
 import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common'; 
 import { ProductoService, ProductoResponse } from '../../services/producto.service';
 import { Producto } from '../../Interfaces/producto.interface';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { coincideProducto, normalizarTexto, prepararConsulta } from '../../utils/busqueda';
+import { coincideProducto, normalizarTexto, prepararConsulta, filtrarProductos } from '../../utils/busqueda';
 import { NotificationService } from '../../services/notification.service';
 import { finalize } from 'rxjs/operators';
 import { jsPDF } from 'jspdf';
@@ -18,6 +19,7 @@ import ExcelJS from 'exceljs/dist/exceljs.min.js';
   styleUrl: './producto-list.css',
 })
 export class ProductoList implements OnInit, OnDestroy {
+  private confirmService = inject(ConfirmService);
   private productoService = inject(ProductoService);
   private notificationService = inject(NotificationService);
   private cd = inject(ChangeDetectorRef);
@@ -316,7 +318,7 @@ export class ProductoList implements OnInit, OnDestroy {
     const catFiltro = this.filtros.categoria;
 
     // 2. BÚSQUEDA PROFESIONAL (Tokenizada y Normalizada)
-    if (consulta.texto) filtrados = filtrados.filter(p => coincideProducto(p, consulta));
+    if (consulta.texto) filtrados = filtrarProductos(filtrados, consulta).items;
 
     if (codProvFiltro !== '') {
       filtrados = filtrados.filter(p => 
@@ -488,9 +490,14 @@ export class ProductoList implements OnInit, OnDestroy {
     this.cargarProductos();
   }
 
-  borrarProducto(id: number | undefined) {
+  async borrarProducto(id: number | undefined) {
     if(!id) return;
-    if(confirm('¿Estás seguro de eliminar este producto?')) {
+    const ok = await this.confirmService.ask({
+      title: '¿Eliminar este producto?',
+      message: 'Pasa a la papelera ("Ver eliminados") y se puede restaurar después.',
+      confirmText: 'Eliminar', type: 'danger'
+    });
+    if (ok) {
       this.loading = true;
       this.productoService.delete(id)
         .pipe(finalize(() => {
@@ -509,9 +516,14 @@ export class ProductoList implements OnInit, OnDestroy {
     }
   }
 
-  restaurarProducto(id: number | undefined) {
+  async restaurarProducto(id: number | undefined) {
     if(!id) return;
-    if(confirm('¿Deseas restaurar este producto?')) {
+    const ok = await this.confirmService.ask({
+      title: '¿Restaurar este producto?',
+      message: 'Vuelve a aparecer en el listado de productos.',
+      confirmText: 'Restaurar', type: 'success'
+    });
+    if (ok) {
       this.loading = true;
       this.productoService.restaurar(id)
         .pipe(finalize(() => {

@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../services/confirm.service';
 import { Component, ElementRef, ViewChild, inject, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,9 +9,10 @@ import { ConfiguracionService } from '../../services/configuracion.service';
 import { ClienteService } from '../../services/cliente.service'; 
 import { Producto } from '../../Interfaces/producto.interface';
 import { Router } from '@angular/router';
+import { hoyLocal } from '../../utils/fecha';
 import { catchError, debounceTime, finalize, map, switchMap } from 'rxjs/operators';
 import { EMPTY, Subject, Subscription } from 'rxjs';
-import { buscarPorCodigo, coincideProducto, normalizarTexto, prepararConsulta } from '../../utils/busqueda';
+import { buscarPorCodigo, coincideProducto, normalizarTexto, prepararConsulta, filtrarProductos } from '../../utils/busqueda';
 import { ZXingScannerModule } from '@zxing/ngx-scanner';
 import { BarcodeFormat } from '@zxing/library';
 
@@ -31,6 +33,7 @@ interface ProductoCarrito {
   templateUrl: './nueva-venta.html'
 })
 export class NuevaVentaComponent implements OnInit, OnDestroy {
+  private confirmService = inject(ConfirmService);
   private productoService = inject(ProductoService);
   private ventaService = inject(VentaService);
   private notificationService = inject(NotificationService);
@@ -55,7 +58,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
 
   // Fecha editable, inicializada a hoy
-  fechaSeleccionada: string = new Date().toISOString().substring(0, 10);
+  fechaSeleccionada: string = hoyLocal();
 
   datosCliente = {
     nombre: '',
@@ -177,7 +180,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   private ejecutarBusquedaInteligente(termino: string) {
     const consulta = prepararConsulta(termino);
-    const resultados = this.productosCache.filter(p => coincideProducto(p, consulta));
+    const resultados = filtrarProductos(this.productosCache, consulta).items;
     const exacto = buscarPorCodigo(this.productosCache, termino);
     const terminoPrincipal = consulta.palabras[0] || '';
 
@@ -593,9 +596,14 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.completarVenta();
   }
 
-  cancelarVenta() {
+  async cancelarVenta() {
     if (this.carrito.length > 0) {
-      if (confirm('¿Estás seguro de cancelar esta venta? Se perderán todos los artículos del ticket.')) {
+      const ok = await this.confirmService.ask({
+        title: '¿Cancelar esta venta?',
+        message: 'Se van a quitar todos los productos del ticket.',
+        confirmText: 'Sí, vaciar ticket', cancelText: 'Seguir vendiendo', type: 'danger'
+      });
+      if (ok) {
         this.carrito = [];
         this.calcularTotales();
         this.limpiarBusqueda();
@@ -605,13 +613,32 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
   }
 
-  completarVenta() {
+  private nombreMetodo(m: string): string {
+    const nombres: Record<string, string> = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TARJETA_LOCAL: 'Tarjeta local', TRANSFERENCIA: 'Transferencia' };
+    return nombres[m] || m;
+  }
+
+  async completarVenta() {
     if (this.carrito.length === 0) {
       this.notificationService.error('Agrega al menos un producto al carrito para vender');
       return;
     }
 
-    if (confirm('¿Confirmar el cierre de esta venta?')) {
+    const unidades = this.carrito.reduce((acc, i) => acc + (Number(i.cantidad) || 0), 0);
+    const fiado = this.estadoVenta === 'PENDIENTE';
+    const ok = await this.confirmService.ask({
+      title: fiado ? 'Confirmar venta fiada' : 'Confirmar cobro',
+      message: fiado ? 'La venta queda pendiente de pago.' : 'Revisá los datos antes de cobrar.',
+      details: [
+        { label: 'Total', value: '$ ' + Math.round(this.total).toLocaleString('es-AR') },
+        { label: 'Productos', value: `${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}` },
+        { label: 'Método de pago', value: this.nombreMetodo(this.metodoPago) },
+        { label: 'Cliente', value: this.busquedaClienteInput?.trim() || 'Consumidor final' },
+        { label: 'Estado', value: fiado ? 'Fiado / Pendiente' : 'Cobrada' },
+      ],
+      confirmText: fiado ? 'Registrar venta' : 'Cobrar', cancelText: 'Volver', type: fiado ? 'warning' : 'success'
+    });
+    if (ok) {
       this.procesando = true;
 
       const payload: VentaRequest = {
@@ -649,7 +676,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
           this.busquedaClienteInput = '';
           
           // Se restablece la fecha al día de hoy para la próxima venta
-          this.fechaSeleccionada = new Date().toISOString().substring(0, 10);
+          this.fechaSeleccionada = hoyLocal();
 
           this.calcularTotales();
           this.limpiarBusqueda();

@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../services/confirm.service';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -17,6 +18,7 @@ import autoTable from 'jspdf-autotable';
   templateUrl: './venta-list.html'
 })
 export class VentaListComponent implements OnInit {
+  private confirmService = inject(ConfirmService);
   masOpciones = false; // celular: muestra acciones secundarias
   private ventaService = inject(VentaService);
   private clienteService = inject(ClienteService); 
@@ -117,8 +119,13 @@ export class VentaListComponent implements OnInit {
     this.cargarVentas();
   }
 
-  anularVenta(id: number) {
-    if (!confirm('¿Estás seguro de anular esta venta? Los productos volverán al stock.')) return;
+  async anularVenta(id: number) {
+    const ok = await this.confirmService.ask({
+      title: `¿Anular la venta #${id}?`,
+      message: 'Los productos vuelven al stock. Esta acción no se puede deshacer.',
+      confirmText: 'Anular venta', cancelText: 'Volver', type: 'danger'
+    });
+    if (!ok) return;
     this.ventaService.anular(id).subscribe({
       next: () => {
         this.notif.show('Venta anulada. Stock devuelto.', 'success');
@@ -128,8 +135,13 @@ export class VentaListComponent implements OnInit {
     });
   }
 
-  cobrarVenta(id: number) {
-    if (!confirm('¿Confirmas que el cliente ha pagado esta deuda? La venta pasará a estado COBRADA.')) return;
+  async cobrarVenta(id: number) {
+    const ok = await this.confirmService.ask({
+      title: `¿Cobrar la venta #${id}?`,
+      message: 'Confirmá que el cliente pagó. La venta pasa a COBRADA.',
+      confirmText: 'Marcar como cobrada', cancelText: 'Volver', type: 'success'
+    });
+    if (!ok) return;
 
     // ACÁ ESTABA EL ERROR. Volví a usar 'cobrar' como tenías vos originalmente
     this.ventaService.cobrar(id).subscribe({

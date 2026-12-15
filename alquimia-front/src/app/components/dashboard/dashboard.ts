@@ -1,7 +1,8 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { VentaService } from '../../services/venta.service';
 import { RouterLink } from '@angular/router';
+import { hoyLocal } from '../../utils/fecha';
 import { FormsModule } from '@angular/forms';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -13,13 +14,15 @@ import autoTable from 'jspdf-autotable';
   templateUrl: './dashboard.html'
 })
 export class DashboardComponent implements OnInit {
+  /** true cuando se muestra dentro de la pantalla Estadísticas (con pestañas): oculta el título propio */
+  @Input() embebido = false;
   private ventaService = inject(VentaService);
   private cd = inject(ChangeDetectorRef);
   
   metricas: any = null;
   loading = true;       // Carga inicial o cambio de fecha (Pantalla completa)
   loadingTabla = false; // Solo cambio de página (Transparencia en tabla)
-  fechaSeleccionada: string = new Date().toISOString().split('T')[0];
+  fechaSeleccionada: string = hoyLocal(); // fecha local, no UTC
 
   fechaDesde: string = '';
   fechaHasta: string = '';

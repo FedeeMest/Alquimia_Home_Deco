@@ -23,9 +23,7 @@ const TITULOS: [RegExp, string][] = [
   [/^\/admin\/ventas/, 'Ventas'],
   [/^\/admin\/control-stock/, 'Auditoría de Stock'],
   [/^\/admin\/configuracion/, 'Configuración'],
-  [/^\/admin\/metricas/, 'Métricas del Día'],
   [/^\/admin\/estadisticas/, 'Estadísticas'],
-  [/^\/admin\/reporte-productos/, 'Reporte de Productos'],
 ];
 
 @Component({

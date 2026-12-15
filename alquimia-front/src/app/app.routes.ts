@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
 import { MainLayoutComponent } from './components/layout/main-layout/main-layout';
 import { CatalogoPublicoComponent } from './components/catalogo-publico/catalogo-publico';
@@ -54,9 +55,10 @@ export const routes: Routes = [
             // Administración
             { path: 'control-stock', loadComponent: () => import('./components/control-stock/control-stock').then(m => m.ControlStockComponent) },
             { path: 'configuracion', loadComponent: () => import('./components/configuracion/configuracion').then(m => m.ConfiguracionComponent) },
-            { path: 'metricas', loadComponent: () => import('./components/dashboard/dashboard').then(m => m.DashboardComponent) },
-            { path: 'estadisticas', loadComponent: () => import('./components/estadisticas/estadisticas').then(m => m.EstadisticasComponent) },
-            { path: 'reporte-productos', loadComponent: () => import('./components/reporte-productos/reporte-productos').then(m => m.ReporteProductosComponent) }
+            // Estadísticas: una sola pantalla con pestañas (las direcciones viejas siguen funcionando)
+            { path: 'estadisticas', loadComponent: () => import('./components/estadisticas-hub/estadisticas-hub').then(m => m.EstadisticasHubComponent) },
+            { path: 'metricas', redirectTo: () => inject(Router).parseUrl('/admin/estadisticas?vista=hoy') },
+            { path: 'reporte-productos', redirectTo: () => inject(Router).parseUrl('/admin/estadisticas?vista=productos') }
 
             
         ]

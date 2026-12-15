@@ -1,47 +1,8 @@
-<div class="container mx-auto p-6 max-w-7xl">
-    <div class="bg-white rounded-[2rem] shadow-sm border border-slate-200 p-6 lg:p-8 mb-8">
-    
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        
+<div class="container mx-auto max-w-7xl" [ngClass]="embebido ? 'p-0' : 'p-0 md:p-6'">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 md:mb-10">
         <div>
-            <h2 class="text-2xl font-black text-slate-900 tracking-tight mb-1">Panel de Estadísticas</h2>
-            <p class="text-sm font-medium text-slate-500">Analizá el rendimiento y exportá informes detallados.</p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-end gap-4 w-full lg:w-auto">
-            
-            <div class="w-full sm:w-auto">
-                <label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Desde</label>
-                <input type="date" [(ngModel)]="fechaDesde" 
-                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm font-bold text-slate-700 focus:bg-white focus:border-slate-400 focus:ring-4 focus:ring-slate-100 transition-all">
-            </div>
-
-            <div class="w-full sm:w-auto">
-                <label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Hasta</label>
-                <input type="date" [(ngModel)]="fechaHasta" 
-                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm font-bold text-slate-700 focus:bg-white focus:border-slate-400 focus:ring-4 focus:ring-slate-100 transition-all">
-            </div>
-
-            <div class="flex gap-2 w-full sm:w-auto mt-4 sm:mt-0">
-                <button (click)="filtrarEstadisticas()" 
-                    class="flex-1 sm:flex-none px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-2xl transition-colors border border-slate-200">
-                    Filtrar
-                </button>
-
-                <button (click)="imprimirInforme()" 
-                    class="flex-1 sm:flex-none px-6 py-3 bg-black hover:bg-slate-800 text-white text-sm font-extrabold rounded-2xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0v-2.94a2.25 2.25 0 0 1 2.25-2.25h6a2.25 2.25 0 0 1 2.25 2.25v2.94Z" /></svg>
-                    Exportar PDF
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-    
-    <div class="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-10">
-        <div>
-            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Panel de Control</h1>
-            <p class="text-slate-500 font-medium mt-1 text-sm">Visión general del flujo de caja</p>
+            <h1 *ngIf="!embebido" class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Métricas del Día</h1>
+            <p class="text-slate-500 font-medium mt-1 text-sm">Ventas y caja del día elegido</p>
         </div>
         
         <div class="flex items-center gap-3 bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-200">
@@ -51,7 +12,7 @@
                 </svg>
             </div>
             <div class="flex flex-col">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Fecha</span>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Día</span>
                 <input type="date" 
                        [(ngModel)]="fechaSeleccionada" 
                        (change)="cambiarFecha()"
@@ -136,7 +97,25 @@
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-800"></div>
             </div>
 
-            <div class="overflow-x-auto transition-opacity duration-300" [class.opacity-40]="loadingTabla">
+            <!-- Celular: movimientos como lista -->
+            <div class="md:hidden divide-y divide-slate-100 transition-opacity duration-300" [class.opacity-40]="loadingTabla">
+                <div *ngIf="metricas.ventas.length === 0" class="px-4 py-10 text-center text-slate-400 text-sm">No hay movimientos registrados en esta fecha.</div>
+                <a *ngFor="let v of metricas.ventas" [routerLink]="['/admin/ventas', v.id]" [queryParams]="{ origen: 'dashboard' }"
+                   class="flex items-center gap-3 px-4 py-3 active:bg-slate-50">
+                    <span class="font-mono text-xs text-slate-400 w-10 shrink-0">{{ v.fecha | date:'HH:mm' }}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-slate-800 truncate">{{ v.cliente_nombre || 'Consumidor Final' }}</div>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                                  [ngClass]="v.metodo_pago === 'EFECTIVO' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-blue-50 text-blue-700 border-blue-100'">{{ v.metodo_pago === 'TARJETA_LOCAL' ? 'LOCAL' : v.metodo_pago }}</span>
+                            <span class="text-[10px] font-bold uppercase" [ngClass]="v.estado === 'COBRADA' ? 'text-emerald-600' : 'text-amber-600'">{{ v.estado }}</span>
+                        </div>
+                    </div>
+                    <span class="font-mono font-bold text-slate-800 whitespace-nowrap">{{ v.total | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                </a>
+            </div>
+
+            <div class="overflow-x-auto transition-opacity duration-300 hidden md:block" [class.opacity-40]="loadingTabla">
                 <table class="w-full text-left text-sm text-slate-600">
                     <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[11px] tracking-wider border-b border-slate-100">
                         <tr>
@@ -189,7 +168,7 @@
                 </table>
             </div>
             
-            <div *ngIf="metricas.ventas.length > 0" class="bg-slate-50 border-t border-slate-200 p-4 flex items-center justify-between">
+            <div *ngIf="metricas.ventas.length > 0" class="bg-slate-50 border-t border-slate-200 p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
                 <span class="text-xs text-slate-500 font-medium">
                     Mostrando página <b>{{ paginaActual }}</b> de <b>{{ totalPaginas }}</b> 
                     (Total: {{ metricas.meta?.total || metricas.ventas_totales }} registros)
@@ -214,4 +193,44 @@
         </div>
 
     </div>
+    <div class="bg-white rounded-[2rem] shadow-sm border border-slate-200 p-6 lg:p-8 mt-10 mb-2">
+    
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        
+        <div>
+            <h2 class="text-xl font-black text-slate-900 tracking-tight mb-1">Informe por período</h2>
+            <p class="text-sm font-medium text-slate-500">Elegí desde y hasta para ver el resumen o exportarlo en PDF.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-end gap-4 w-full lg:w-auto">
+            
+            <div class="w-full sm:w-auto">
+                <label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Desde</label>
+                <input type="date" [(ngModel)]="fechaDesde" 
+                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm font-bold text-slate-700 focus:bg-white focus:border-slate-400 focus:ring-4 focus:ring-slate-100 transition-all">
+            </div>
+
+            <div class="w-full sm:w-auto">
+                <label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Hasta</label>
+                <input type="date" [(ngModel)]="fechaHasta" 
+                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm font-bold text-slate-700 focus:bg-white focus:border-slate-400 focus:ring-4 focus:ring-slate-100 transition-all">
+            </div>
+
+            <div class="flex gap-2 w-full sm:w-auto mt-4 sm:mt-0">
+                <button (click)="filtrarEstadisticas()" 
+                    class="flex-1 sm:flex-none px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-2xl transition-colors border border-slate-200">
+                    Filtrar
+                </button>
+
+                <button (click)="imprimirInforme()" 
+                    class="flex-1 sm:flex-none px-6 py-3 bg-black hover:bg-slate-800 text-white text-sm font-extrabold rounded-2xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0v-2.94a2.25 2.25 0 0 1 2.25-2.25h6a2.25 2.25 0 0 1 2.25 2.25v2.94Z" /></svg>
+                    Exportar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+    
+
 </div>

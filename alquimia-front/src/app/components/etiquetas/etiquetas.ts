@@ -5,7 +5,7 @@ import { NotificationService } from '../../services/notification.service';
 import { NiimbotService } from '../../services/niimbot.service';
 import { NiimbotConexionComponent } from '../niimbot-conexion/niimbot-conexion';
 import { Producto } from '../../Interfaces/producto.interface';
-import { buscarPorCodigo, coincideProducto, prepararConsulta } from '../../utils/busqueda';
+import { buscarPorCodigo, filtrarProductos, prepararConsulta } from '../../utils/busqueda';
 import { MAX_COPIAS, datosDeEtiqueta, normalizarCopias } from '../../utils/etiqueta';
 
 interface ItemEtiqueta {
@@ -44,9 +44,8 @@ export class EtiquetasComponent implements OnInit {
     const consulta = prepararConsulta(this.busqueda());
     const seleccion = this.seleccion();
     const solo = this.soloSeleccionados();
-    return this.items().filter(
-      (item) => (!solo || seleccion.has(item.id)) && coincideProducto(item.producto, consulta),
-    );
+    const base = solo ? this.items().filter((item) => seleccion.has(item.id)) : this.items();
+    return filtrarProductos(base, consulta, (item) => item.producto).items;
   });
   visibles = computed(() => this.filtrados().slice(0, this.limiteFilas()));
   todosMarcados = computed(

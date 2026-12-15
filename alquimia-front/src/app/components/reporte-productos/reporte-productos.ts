@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { coincideTexto, prepararConsulta } from '../../utils/busqueda';
+import { coincideTexto, prepararConsulta, filtrarProductos } from '../../utils/busqueda';
 import { VentaService } from '../../services/venta.service';
 
 interface ProductoReporte {
@@ -37,6 +37,8 @@ type OrdenReporte = 'ganancia' | 'cantidad' | 'recaudado' | 'nombre';
   templateUrl: './reporte-productos.html'
 })
 export class ReporteProductosComponent implements OnInit {
+  /** true cuando se muestra dentro de la pantalla Estadísticas (con pestañas): oculta el título propio */
+  @Input() embebido = false;
   private ventaService = inject(VentaService);
   private cd = inject(ChangeDetectorRef);
 
@@ -79,7 +81,7 @@ export class ReporteProductosComponent implements OnInit {
 
   get productosFiltrados(): ProductoReporte[] {
     const consulta = prepararConsulta(this.busqueda);
-    const lista = this.productos.filter(p => coincideTexto(consulta, p.nombre, p.categoria));
+    const lista = filtrarProductos(this.productos, consulta).items;
 
     return lista.sort((a, b) =>
       this.orden === 'nombre' ? a.nombre.localeCompare(b.nombre) : b[this.orden] - a[this.orden]);

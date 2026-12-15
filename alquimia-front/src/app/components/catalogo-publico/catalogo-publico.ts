@@ -1,4 +1,4 @@
-import { coincideTexto, prepararConsulta } from '../../utils/busqueda';
+import { coincideTexto, prepararConsulta, filtrarProductos } from '../../utils/busqueda';
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -43,11 +43,12 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
  
   // --- VARIABLES DE FILTROS ---
   terminoBusqueda: string = '';
+  busquedaAproximada = false; // se muestran resultados parecidos por un error de tipeo
   ordenSeleccionado: string = 'defecto';
   
   categoriasDisponibles: string[] = [];
   categoriaSeleccionada: string = '';
-  mostrarCategorias: boolean = false; 
+  mostrarCategorias: boolean = true; // abiertas: así se ve enseguida que se puede filtrar por categoría
  
   cargandoMas: boolean = false;
  
@@ -352,7 +353,11 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
  
     if (this.terminoBusqueda.trim()) {
       const consulta = prepararConsulta(this.terminoBusqueda);
-      resultado = resultado.filter(p => coincideTexto(consulta, p.nombre, p.categoria, p.proveedor, p.tamano));
+      const r = filtrarProductos(resultado, consulta);
+      resultado = r.items;
+      this.busquedaAproximada = r.aproximado;
+    } else {
+      this.busquedaAproximada = false;
     }
  
     if (this.categoriaSeleccionada) {

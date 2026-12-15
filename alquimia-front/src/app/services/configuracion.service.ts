@@ -10,5 +10,5 @@ export class ConfiguracionService {
 
   obtener(): Observable<any> { return this.http.get(this.apiUrl); }
   guardar(data: any): Observable<any> { return this.http.put(this.apiUrl, data); }
-  aplicarMasivo(): Observable<any> { return this.http.post(`${this.apiUrl}/aplicar-todos`, {}); }
+  aplicarMasivo(simular = false): Observable<any> { return this.http.post(`${this.apiUrl}/aplicar-todos${simular ? '?simular=1' : ''}`, {}); }
 }

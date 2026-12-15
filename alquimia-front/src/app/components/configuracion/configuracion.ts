@@ -1,9 +1,19 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core'; // <--- 1. Importar ChangeDetectorRef
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom, Observable } from 'rxjs';
 import { ConfiguracionService } from '../../services/configuracion.service';
 import { NotificationService } from '../../services/notification.service';
 import { ProductoService } from '../../services/producto.service';
+import { ConfirmService } from '../../services/confirm.service';
+
+interface Simulacion {
+  total_productos: number;
+  cambian: number;
+  suben: number;
+  bajan: number;
+  ejemplos: { nombre: string; tarjeta_antes: number; tarjeta_despues: number }[];
+}
 
 @Component({
   selector: 'app-configuracion',
@@ -14,20 +24,21 @@ import { ProductoService } from '../../services/producto.service';
 export class ConfiguracionComponent implements OnInit {
   private configService = inject(ConfiguracionService);
   private notification = inject(NotificationService);
-  private cd = inject(ChangeDetectorRef); // <--- 2. Inyectar el detector
-  private productoService = inject(ProductoService)
+  private cd = inject(ChangeDetectorRef);
+  private productoService = inject(ProductoService);
+  private confirmService = inject(ConfirmService);
 
-  loadingFix = false;
+  // Qué acción está trabajando (para mostrar "Calculando..." en su botón)
+  trabajando: '' | 'porcentajes' | 'ganancia' | 'costo' = '';
   gananciaMasiva: number | null = null;
-  loadingMasivo: boolean = false;
-  
+
   config: any = { porcentaje_efectivo: 0, porcentaje_tarjeta: 0, porcentaje_local: 0 };
 
   ngOnInit() {
     this.configService.obtener().subscribe({
       next: (res) => {
         this.config = res;
-        this.cd.detectChanges(); // <--- 3. Forzar la actualización aquí
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error(err);
@@ -43,57 +54,92 @@ export class ConfiguracionComponent implements OnInit {
     });
   }
 
-  aplicarATodos() {
-    if(confirm('¿Seguro? Esto recalculará el precio de TODOS los productos usando estos porcentajes.')) {
-      this.configService.aplicarMasivo().subscribe({
-        next: (res: any) => this.notification.show(res.message, 'success'),
-        error: () => this.notification.show('Error en actualización', 'error')
+  private pesos(n: number) {
+    return '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+  }
+
+  /**
+   * Flujo común de los 3 recálculos: 1) simula en el servidor sin guardar,
+   * 2) muestra cuántos precios cambian y ejemplos, 3) aplica solo si se confirma.
+   */
+  private async recalcular(
+    accion: 'porcentajes' | 'ganancia' | 'costo',
+    titulo: string,
+    simular: () => Observable<any>,
+    aplicar: () => Observable<any>
+  ) {
+    this.trabajando = accion;
+    this.cd.detectChanges();
+    try {
+      const sim: Simulacion = await firstValueFrom(simular());
+      this.trabajando = '';
+      this.cd.detectChanges();
+
+      if (!sim.cambian) {
+        this.notification.show('No cambia ningún precio: ya están actualizados.', 'info');
+        return;
+      }
+
+      const detalles = [
+        { label: 'Productos que cambian', value: `${sim.cambian} de ${sim.total_productos}` },
+        { label: 'Suben / bajan', value: `${sim.suben} suben · ${sim.bajan} bajan` },
+        ...sim.ejemplos.map(e => ({ label: e.nombre, value: `${this.pesos(e.tarjeta_antes)} → ${this.pesos(e.tarjeta_despues)}` })),
+      ];
+
+      const ok = await this.confirmService.ask({
+        title: titulo,
+        message: 'Así quedarían los precios con tarjeta. Los ejemplos son los cambios más grandes.',
+        details: detalles,
+        requireText: 'CONFIRMAR',
+        confirmText: `Cambiar ${sim.cambian} precios`,
+        type: 'danger'
       });
+      if (!ok) return;
+
+      this.trabajando = accion;
+      this.cd.detectChanges();
+      await firstValueFrom(aplicar());
+      this.notification.show(`Listo: se actualizaron ${sim.cambian} precios.`, 'success');
+      if (accion === 'ganancia') this.gananciaMasiva = null;
+    } catch (err) {
+      console.error(err);
+      this.notification.show('No se pudieron recalcular los precios', 'error');
+    } finally {
+      this.trabajando = '';
+      this.cd.detectChanges();
     }
   }
 
-  aplicarGananciaMasiva() {
+  // 1) Aplica a todos los productos los % de efectivo / tarjeta / local de arriba
+  async aplicarATodos() {
+    // Guarda primero los porcentajes, porque el servidor usa los guardados
+    try {
+      await firstValueFrom(this.configService.guardar(this.config));
+    } catch {
+      this.notification.show('No se pudieron guardar los porcentajes', 'error');
+      return;
+    }
+    await this.recalcular('porcentajes', 'Aplicar % de efectivo y tarjeta',
+      () => this.configService.aplicarMasivo(true),
+      () => this.configService.aplicarMasivo());
+  }
+
+  // 2) Pone la misma ganancia a todos los productos
+  async aplicarGananciaMasiva() {
     if (this.gananciaMasiva === null || this.gananciaMasiva < 0) {
-      this.notification.show('Ingresa un porcentaje válido', 'error');
+      this.notification.show('Ingresá un porcentaje de ganancia válido', 'error');
       return;
     }
-
-    // Confirmación de seguridad (¡Muy importante!)
-    if (!confirm(`⚠️ PRECAUCIÓN: \n\nEsto cambiará el precio de TODOS los productos usando una ganancia del ${this.gananciaMasiva}%. \n\n¿Estás seguro de continuar?`)) {
-      return;
-    }
-
-    this.loadingMasivo = true;
-    this.productoService.updateGananciaMasiva(this.gananciaMasiva).subscribe({
-      next: (res: any) => {
-        this.notification.show(res.message, 'success');
-        this.loadingMasivo = false;
-        this.gananciaMasiva = null; // Limpiamos el input
-      },
-      error: (err) => {
-        console.error(err);
-        this.notification.show('Error al actualizar precios', 'error');
-        this.loadingMasivo = false;
-      }
-    });
+    const g = this.gananciaMasiva;
+    await this.recalcular('ganancia', `Ganancia de ${g}% para todos`,
+      () => this.productoService.updateGananciaMasiva(g, true),
+      () => this.productoService.updateGananciaMasiva(g));
   }
 
-  recalcularPrecios() {
-    if (!confirm('¿Estás seguro? Esto recalculará los precios de TODOS los productos basándose en su costo y ganancia.')) {
-      return;
-    }
-
-    this.loadingFix = true;
-    this.productoService.fixPrecios().subscribe({
-      next: (resp: any) => {
-        this.notification.show(`Éxito: ${resp.productos_actualizados} productos actualizados`, 'success');
-        this.loadingFix = false;
-      },
-      error: (err) => {
-        console.error(err);
-        this.notification.show('Error al recalcular precios', 'error');
-        this.loadingFix = false;
-      }
-    });
+  // 3) Recalcula cada producto con su propio costo y ganancia (mantenimiento)
+  async recalcularPrecios() {
+    await this.recalcular('costo', 'Recalcular desde el costo',
+      () => this.productoService.fixPrecios(true),
+      () => this.productoService.fixPrecios());
   }
 }

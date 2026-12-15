@@ -82,3 +82,79 @@ export function buscarPorCodigo<T extends ProductoBuscable>(productos: T[], codi
   const porProveedor = productos.filter((p) => normalizarTexto(p.codigo_proveedor) === buscado);
   return porProveedor.length === 1 ? porProveedor[0] : undefined;
 }
+
+// ===== Búsqueda tolerante a errores de tipeo =====
+
+/** Distancia entre dos palabras (letras cambiadas, de más, de menos o invertidas). Corta apenas supera el máximo. */
+function distancia(a: string, b: string, maximo: number): number {
+  if (Math.abs(a.length - b.length) > maximo) return maximo + 1;
+  const prev2 = new Array(b.length + 1).fill(0);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const actual = [i];
+    let minFila = i;
+    for (let j = 1; j <= b.length; j++) {
+      const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, actual[j - 1] + 1, prev[j - 1] + costo);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      actual[j] = v;
+      if (v < minFila) minFila = v;
+    }
+    if (minFila > maximo) return maximo + 1;
+    for (let j = 0; j <= b.length; j++) prev2[j] = prev[j];
+    prev = actual;
+  }
+  return prev[b.length];
+}
+
+/** Cuántos errores se aceptan según el largo de la palabra: ninguno en palabras cortas. */
+function erroresPermitidos(palabra: string): number {
+  if (palabra.length < 4 || /\d/.test(palabra)) return 0;
+  return palabra.length <= 6 ? 1 : 2;
+}
+
+/** Una palabra buscada "se parece" a alguna palabra del producto (o al comienzo de una). */
+function palabraParecida(buscada: string, palabrasProducto: string[]): boolean {
+  const max = erroresPermitidos(buscada);
+  if (max === 0) return false;
+  return palabrasProducto.some((w) =>
+    distancia(buscada, w, max) <= max ||
+    (w.length > buscada.length && distancia(buscada, w.slice(0, buscada.length), max) <= max),
+  );
+}
+
+const palabrasIndice = new WeakMap<object, string[]>();
+
+function coincideParecido(producto: ProductoBuscable, consulta: Consulta): boolean {
+  const { texto } = indiceDe(producto);
+  let palabras = palabrasIndice.get(producto);
+  if (!palabras) {
+    palabras = texto.split(/[^a-z0-9.]+/).filter((w) => w.length >= 3).map(aSingular);
+    palabrasIndice.set(producto, palabras);
+  }
+  return consulta.palabras.every((p) => texto.includes(p) || palabraParecida(p, palabras!));
+}
+
+export interface ResultadoBusqueda<T> {
+  items: T[];
+  /** true si no hubo coincidencias exactas y se muestran resultados parecidos ("mantl" -> mantel) */
+  aproximado: boolean;
+}
+
+/**
+ * Filtra productos con la búsqueda normal y, si no encuentra nada, prueba con
+ * palabras parecidas para tolerar errores de tipeo.
+ */
+export function filtrarProductos<T>(
+  lista: T[],
+  consulta: Consulta,
+  producto: (item: T) => ProductoBuscable = (x) => x as unknown as ProductoBuscable,
+): ResultadoBusqueda<T> {
+  if (!consulta.texto) return { items: lista, aproximado: false };
+  const exactos = lista.filter((x) => coincideProducto(producto(x), consulta));
+  if (exactos.length > 0 || !consulta.palabras.some((p) => erroresPermitidos(p) > 0)) {
+    return { items: exactos, aproximado: false };
+  }
+  const parecidos = lista.filter((x) => coincideParecido(producto(x), consulta));
+  return { items: parecidos, aproximado: parecidos.length > 0 };
+}

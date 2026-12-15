@@ -7,6 +7,10 @@ export interface ConfirmOptions {
   confirmText?: string;
   cancelText?: string;
   type?: 'warning' | 'danger' | 'info' | 'success';
+  /** Filas de resumen (por ejemplo: Total, Método de pago) */
+  details?: { label: string; value: string }[];
+  /** Si se indica, hay que escribir este texto para habilitar el botón (acciones delicadas) */
+  requireText?: string;
 }
 
 @Injectable({ providedIn: 'root' })

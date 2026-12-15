@@ -1,96 +1,90 @@
-<div class="container mx-auto mt-8 p-6 max-w-lg bg-white rounded-xl shadow border border-slate-200 animate-fade-in-up">
-    <h2 class="text-2xl font-bold mb-6 text-slate-800">Configuración Financiera</h2>
-    
-    <div class="space-y-5">
-      <div>
-        <label class="block font-bold text-slate-700 mb-1">% Descuento Efectivo</label>
-        <input type="number" [(ngModel)]="config.porcentaje_efectivo" class="w-full p-2 border rounded text-lg font-bold text-emerald-600 focus:ring-slate-500 focus:border-slate-500">
-      </div>
-      
-      <div>
-        <label class="block font-bold text-slate-700 mb-1">% Recargo Tarjeta</label>
-        <input type="number" [(ngModel)]="config.porcentaje_tarjeta" class="w-full p-2 border rounded text-lg font-bold text-blue-600 focus:ring-slate-500 focus:border-slate-500">
-      </div>
+<div class="container mx-auto max-w-2xl p-0 md:p-4 md:mt-4 space-y-5 animate-fade-in-up">
 
-      <div>
-        <label class="block font-bold text-slate-700 mb-1">% Recargo Local</label>
-        <input type="number" [(ngModel)]="config.porcentaje_local" class="w-full p-2 border rounded text-lg font-bold text-indigo-600 focus:ring-slate-500 focus:border-slate-500">
-      </div>
-
-      <button (click)="guardar()" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-lg font-bold transition">
-          Guardar Configuración
-      </button>
-
-      <hr class="border-slate-200">
-
-      <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
-          <p class="text-sm text-slate-500 mb-3">Si cambiaste los porcentajes, puedes actualizar todos los productos existentes aquí:</p>
-          <button (click)="aplicarATodos()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg font-semibold transition text-sm">
-            Aplicar cambios a TODOS los productos
-          </button>
-      </div>
-      <div class="bg-white shadow-md rounded-lg p-6 mb-6 border-l-4 border-blue-500">
-    <div class="flex items-center mb-4">
-        <i class="bi bi-tags-fill text-2xl text-blue-600 mr-3"></i>
-        <div>
-            <h2 class="text-xl font-bold text-gray-800">Actualización Masiva de Precios</h2>
-            <p class="text-sm text-gray-500">Define una ganancia general para todo el catálogo.</p>
-        </div>
+    <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">Configuración</h1>
+        <p class="text-slate-500 font-medium mt-1">Porcentajes de precios y herramientas para actualizar todo el catálogo.</p>
     </div>
 
-    <div class="bg-yellow-50 border border-yellow-200 rounded p-3 mb-4 flex items-start">
-        <i class="bi bi-exclamation-triangle-fill text-yellow-600 mr-2 mt-1"></i>
-        <p class="text-sm text-yellow-800">
-            <strong>Atención:</strong> Esta acción recalculará el precio final de 
-            <span class="underline">todos los productos</span> basándose en su costo actual y el porcentaje que ingreses aquí.
-        </p>
-    </div>
+    <!-- Porcentajes generales -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+        <h2 class="text-lg font-bold text-slate-800">Porcentajes de precios</h2>
+        <p class="text-sm text-slate-500 mt-1 mb-5">Se usan para los productos nuevos y para los que edites a partir de ahora.</p>
 
-    <div class="flex flex-col sm:flex-row gap-4 items-end">
-        <div class="w-full sm:w-1/3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nueva Ganancia (%)</label>
-            <div class="relative">
-                <input 
-                    type="number" 
-                    [(ngModel)]="gananciaMasiva"
-                    placeholder="Ej: 50"
-                    class="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                >
-                <span class="absolute right-3 top-2 text-gray-400 font-bold">%</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">Descuento efectivo</label>
+                <div class="relative">
+                    <input type="number" inputmode="decimal" [(ngModel)]="config.porcentaje_efectivo" class="w-full pl-3 pr-9 py-2.5 border border-slate-300 rounded-xl text-lg font-bold text-emerald-600 focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">%</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">Recargo tarjeta</label>
+                <div class="relative">
+                    <input type="number" inputmode="decimal" [(ngModel)]="config.porcentaje_tarjeta" class="w-full pl-3 pr-9 py-2.5 border border-slate-300 rounded-xl text-lg font-bold text-blue-600 focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">%</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">Recargo tarjeta local</label>
+                <div class="relative">
+                    <input type="number" inputmode="decimal" [(ngModel)]="config.porcentaje_local" class="w-full pl-3 pr-9 py-2.5 border border-slate-300 rounded-xl text-lg font-bold text-indigo-600 focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">%</span>
+                </div>
             </div>
         </div>
 
-        <button 
-            (click)="aplicarGananciaMasiva()"
-            [disabled]="loadingMasivo || !gananciaMasiva"
-            class="w-full sm:w-auto px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
-        >
-            <span *ngIf="loadingMasivo" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
-            <span *ngIf="!loadingMasivo">Aplicar a Todo el Catálogo</span>
+        <button (click)="guardar()" class="mt-5 w-full min-h-[44px] bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-xl font-bold transition">
+            Guardar porcentajes
         </button>
-    </div>
-</div>
-    </div>
-    <hr class="my-8 border-gray-200">
+    </section>
 
-<div class="bg-yellow-50 p-6 rounded-lg border border-yellow-200">
-    <h3 class="text-lg font-bold text-yellow-800 mb-2">Zona de Mantenimiento</h3>
-    <p class="text-sm text-yellow-700 mb-4">
-        Utiliza esta herramienta si has importado productos masivamente y necesitas corregir los precios a $0.
-    </p>
-    
-    <button 
-        type="button" 
-        (click)="recalcularPrecios()" 
-        [disabled]="loadingFix"
-        class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded flex items-center gap-2 disabled:opacity-50">
-        
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5" [class.animate-spin]="loadingFix">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-        </svg>
+    <!-- Recálculos masivos -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+        <h2 class="text-lg font-bold text-slate-800">Actualizar precios de todo el catálogo</h2>
+        <p class="text-sm text-slate-500 mt-1">Antes de cambiar nada vas a ver cuántos precios cambian y algunos ejemplos. Nada se guarda hasta que confirmes.</p>
 
-        <span *ngIf="!loadingFix">Recalcular Precios Masivamente</span>
-        <span *ngIf="loadingFix">Procesando...</span>
-    </button>
-</div>
+        <div class="mt-5 divide-y divide-slate-100 border border-slate-200 rounded-xl">
+
+            <!-- 1 -->
+            <div class="p-4 md:p-5">
+                <h3 class="font-bold text-slate-800">1. Aplicar los porcentajes de arriba a todos</h3>
+                <p class="text-sm text-slate-500 mt-1">Usalo después de cambiar el descuento o los recargos. Pone esos % en cada producto y recalcula efectivo y tarjeta. La ganancia de cada producto no cambia.</p>
+                <button (click)="aplicarATodos()" [disabled]="trabajando !== ''"
+                    class="mt-3 w-full sm:w-auto min-h-[44px] px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+                    <span *ngIf="trabajando === 'porcentajes'" class="animate-spin h-4 w-4 border-2 border-slate-400 border-t-transparent rounded-full"></span>
+                    {{ trabajando === 'porcentajes' ? 'Calculando...' : 'Ver cambios y aplicar' }}
+                </button>
+            </div>
+
+            <!-- 2 -->
+            <div class="p-4 md:p-5">
+                <h3 class="font-bold text-slate-800">2. Poner la misma ganancia a todos</h3>
+                <p class="text-sm text-slate-500 mt-1">Reemplaza la ganancia de <strong>cada</strong> producto por el % que escribas y recalcula sus precios con su costo actual.</p>
+                <div class="mt-3 flex flex-col sm:flex-row gap-3 sm:items-center">
+                    <div class="relative sm:w-40">
+                        <input type="number" inputmode="decimal" [(ngModel)]="gananciaMasiva" placeholder="Ej: 50" aria-label="Nueva ganancia"
+                            class="w-full pl-3 pr-9 py-2.5 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">%</span>
+                    </div>
+                    <button (click)="aplicarGananciaMasiva()" [disabled]="trabajando !== '' || gananciaMasiva === null"
+                        class="w-full sm:w-auto min-h-[44px] px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+                        <span *ngIf="trabajando === 'ganancia'" class="animate-spin h-4 w-4 border-2 border-slate-400 border-t-transparent rounded-full"></span>
+                        {{ trabajando === 'ganancia' ? 'Calculando...' : 'Ver cambios y aplicar' }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 -->
+            <div class="p-4 md:p-5">
+                <h3 class="font-bold text-slate-800">3. Recalcular desde el costo <span class="ml-1 text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Mantenimiento</span></h3>
+                <p class="text-sm text-slate-500 mt-1">Vuelve a calcular cada precio con el costo y la ganancia que ya tiene cargados. Sirve si importaste productos y quedaron precios en $ 0.</p>
+                <button (click)="recalcularPrecios()" [disabled]="trabajando !== ''"
+                    class="mt-3 w-full sm:w-auto min-h-[44px] px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+                    <span *ngIf="trabajando === 'costo'" class="animate-spin h-4 w-4 border-2 border-slate-400 border-t-transparent rounded-full"></span>
+                    {{ trabajando === 'costo' ? 'Calculando...' : 'Ver cambios y aplicar' }}
+                </button>
+            </div>
+        </div>
+    </section>
 </div>

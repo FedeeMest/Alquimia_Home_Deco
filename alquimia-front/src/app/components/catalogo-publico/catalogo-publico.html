@@ -149,13 +149,27 @@
  
                 <div *ngIf="productosOriginales.length > 0 && productosFiltrados.length === 0" class="bg-white rounded-md shadow-sm p-10 flex flex-col items-center justify-center text-center animate-fade-in-up">
                     <svg class="w-16 h-16 text-slate-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-                    <h3 class="text-lg font-semibold text-slate-900 mb-1">No hay publicaciones que coincidan con tu búsqueda.</h3>
-                    <p class="text-slate-500 text-sm mb-5">Revisá los filtros aplicados o la ortografía de la palabra.</p>
-                    <button (click)="limpiarBusqueda()" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-md transition-colors text-sm shadow-sm active:scale-95">
-                        Limpiar filtros
+                    <h3 class="text-lg font-semibold text-slate-900 mb-1">
+                        <ng-container *ngIf="terminoBusqueda; else sinTexto">No encontramos "{{ terminoBusqueda }}"</ng-container>
+                        <ng-template #sinTexto>No hay productos con estos filtros</ng-template>
+                    </h3>
+                    <p class="text-slate-500 text-sm mb-5">Probá con otra palabra o mirá alguna de estas categorías:</p>
+                    <div class="flex flex-wrap justify-center gap-2 mb-6 max-w-lg">
+                        <button *ngFor="let cat of categoriasDisponibles" (click)="terminoBusqueda = ''; categoriaSeleccionada = cat; aplicarFiltros()"
+                                class="px-4 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 shadow-sm active:scale-95">
+                            {{ cat }}
+                        </button>
+                    </div>
+                    <button (click)="limpiarBusqueda()" class="px-6 py-2.5 bg-slate-900 hover:bg-black text-white font-semibold rounded-md transition-colors text-sm shadow-sm active:scale-95">
+                        Ver todos los productos
                     </button>
                 </div>
  
+                <div *ngIf="busquedaAproximada && productosVisibles.length > 0" class="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-md px-4 py-3 text-sm">
+                    <svg class="w-5 h-5 shrink-0 mt-px" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>
+                    <span>No encontramos exactamente "<strong>{{ terminoBusqueda }}</strong>". Te mostramos productos parecidos.</span>
+                </div>
+
                 <div *ngIf="productosVisibles.length > 0" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 text-left">
                     <div *ngFor="let p of productosVisibles; let i = index; trackBy: trackById" 
                          class="bg-white rounded-md shadow-sm hover:shadow-lg transition-shadow duration-300 border border-slate-200/60 overflow-hidden flex flex-col group relative cursor-pointer animate-fade-in-up opacity-0"

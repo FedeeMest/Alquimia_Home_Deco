@@ -1,9 +1,10 @@
+import { ConfirmService } from '../../services/confirm.service';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common'; 
 import { ProductoService, ProductoResponse } from '../../services/producto.service';
 import { Producto } from '../../Interfaces/producto.interface';
 import { FormsModule } from '@angular/forms';
-import { coincideProducto, coincideTexto, normalizarTexto, prepararConsulta } from '../../utils/busqueda';
+import { coincideProducto, coincideTexto, normalizarTexto, prepararConsulta, filtrarProductos } from '../../utils/busqueda';
 import { NotificationService } from '../../services/notification.service';
 import { ClienteService } from '../../services/cliente.service'; // NUEVO
 import { VentaService } from '../../services/venta.service';     // NUEVO
@@ -17,6 +18,7 @@ import { forkJoin } from 'rxjs';
   templateUrl: './carga-camion.html'
 })
 export class CargaCamionComponent implements OnInit {
+  private confirmService = inject(ConfirmService);
   masOpciones = false; // celular: muestra acciones secundarias
   private productoService = inject(ProductoService);
   private clienteService = inject(ClienteService); // Inyectamos ClienteService
@@ -394,7 +396,7 @@ export class CargaCamionComponent implements OnInit {
     return reporteAgrupado;
   }
 
-  llenarTransporteMasivo() {
+  async llenarTransporteMasivo() {
     const productosAMover = this.productosOriginales.filter(p => 
         this.cantidadesIngresadas[p.id!] && this.cantidadesIngresadas[p.id!] > 0
     );
@@ -404,7 +406,12 @@ export class CargaCamionComponent implements OnInit {
         return;
     }
 
-    if (confirm(`¿Estás seguro de mover ${productosAMover.length} productos distintos al camión?`)) {
+    const ok = await this.confirmService.ask({
+      title: 'Llenar el transporte',
+      message: `Se mueven ${productosAMover.length} productos distintos del almacén al transporte.`,
+      confirmText: 'Mover al transporte', type: 'warning'
+    });
+    if (ok) {
         this.loading = true;
         const peticiones: any[] = [];
 
@@ -492,7 +499,7 @@ export class CargaCamionComponent implements OnInit {
     const provNombreFiltro = this.filtros.proveedorNombre;
     const catFiltro = this.filtros.categoria;
 
-    if (consulta.texto) filtrados = filtrados.filter(p => coincideProducto(p, consulta));
+    if (consulta.texto) filtrados = filtrarProductos(filtrados, consulta).items;
 
     if (codProvFiltro !== '') {
       filtrados = filtrados.filter(p => 
@@ -629,13 +636,23 @@ export class CargaCamionComponent implements OnInit {
   }
 
   // 2. Al seleccionar el cliente, ejecutamos la venta con la API oficial
-  ejecutarVentaSeleccionada(clienteId: number | null, clienteNombre: string) {
+  async ejecutarVentaSeleccionada(clienteId: number | null, clienteNombre: string) {
     if (!this.productoTempParaVenta || this.cantidadTempParaVenta <= 0) {
       this.cerrarModalClientes();
       return;
     }
 
-    if (confirm(`¿Confirmar la venta de ${this.cantidadTempParaVenta}x ${this.productoTempParaVenta.nombre} a ${clienteNombre}?`)) {
+    const ok = await this.confirmService.ask({
+      title: 'Confirmar venta en feria',
+      message: '',
+      details: [
+        { label: 'Producto', value: this.productoTempParaVenta.nombre },
+        { label: 'Cantidad', value: String(this.cantidadTempParaVenta) },
+        { label: 'Cliente', value: clienteNombre },
+      ],
+      confirmText: 'Confirmar venta', type: 'success'
+    });
+    if (ok) {
         
         this.loading = true;
 
@@ -676,8 +693,13 @@ export class CargaCamionComponent implements OnInit {
   }
   // =========================================================================
 
-  vaciarCamion() {
-    if (confirm('¿Estás seguro de que deseas vaciar el camión por completo? Todo el stock volverá al almacén.')) {
+  async vaciarCamion() {
+    const ok = await this.confirmService.ask({
+      title: '¿Vaciar el transporte?',
+      message: 'Todo el stock del transporte vuelve al almacén.',
+      confirmText: 'Vaciar transporte', type: 'danger'
+    });
+    if (ok) {
         this.loading = true;
         this.productoService.vaciarCamion().subscribe({
             next: () => {

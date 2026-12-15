@@ -1,3 +1,4 @@
+import { fotoPrecios, resumenSimulacion } from '../productos/producto.controller.js';
 import { Request, Response } from 'express';
 import { orm } from '../shared/db/orm.js';
 import { Configuracion } from './configuracion.entity.js';
@@ -49,6 +50,7 @@ async function aplicarMasivo(req: Request, res: Response) {
         if (!config) return res.status(404).json({ message: 'No hay configuración' });
 
         const productos = await emFork.find(Producto, {}); 
+        const antes = fotoPrecios(productos);
 
         let contador = 0;
         for (const p of productos) {
@@ -60,6 +62,12 @@ async function aplicarMasivo(req: Request, res: Response) {
             // Forzamos el recálculo matemático
             await p.calcularPrecios(); 
             contador++;
+        }
+
+        if (req.query.simular === '1') {
+            const resumen = resumenSimulacion(productos, antes);
+            emFork.clear(); // no se guarda nada
+            return res.json(resumen);
         }
 
         await emFork.flush();

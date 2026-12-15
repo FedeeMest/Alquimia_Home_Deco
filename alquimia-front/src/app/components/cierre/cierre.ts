@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../services/confirm.service';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
   templateUrl: './cierre.html'
 })
 export class CierreCajaComponent implements OnInit {
+  private confirmService = inject(ConfirmService);
   private cierreService = inject(CierreService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
@@ -69,13 +71,18 @@ export class CierreCajaComponent implements OnInit {
     this.cd.detectChanges();
   }
 
-  confirmarCierre() {
+  async confirmarCierre() {
     if (this.efectivoReal === null) {
       this.notificationService.show('Debes ingresar el efectivo contado', 'error');
       return;
     }
 
-    if (!confirm('¿Estás seguro de cerrar la caja? Esta acción no se puede deshacer.')) return;
+    const ok = await this.confirmService.ask({
+      title: '¿Cerrar la caja?',
+      message: 'Se guarda el arqueo del día. Esta acción no se puede deshacer.',
+      confirmText: 'Cerrar caja', cancelText: 'Volver', type: 'warning'
+    });
+    if (!ok) return;
 
     this.procesando = true;
     const payload = {

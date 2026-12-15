@@ -66,12 +66,12 @@ restaurar(id: number): Observable<any> {
     return this.http.patch(`${this.apiUrl}/${id}/restaurar`, {});
   }
 
-fixPrecios() {
-    return this.http.post(`${this.apiUrl}/fix-precios`, {});
+fixPrecios(simular = false) {
+    return this.http.post(`${this.apiUrl}/fix-precios${simular ? '?simular=1' : ''}`, {});
   }
 
-updateGananciaMasiva(nuevaGanancia: number): Observable<any> {
-  return this.http.put(`${this.apiUrl}/actualizar-ganancias-masivo`, { nueva_ganancia: nuevaGanancia });
+updateGananciaMasiva(nuevaGanancia: number, simular = false): Observable<any> {
+  return this.http.put(`${this.apiUrl}/actualizar-ganancias-masivo${simular ? '?simular=1' : ''}`, { nueva_ganancia: nuevaGanancia });
 }
 
 sincronizarDatosOffline(): Observable<boolean> {

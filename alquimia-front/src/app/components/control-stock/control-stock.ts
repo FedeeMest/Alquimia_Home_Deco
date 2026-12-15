@@ -2,7 +2,7 @@ import { Component, ElementRef, ViewChild, inject, OnInit, ChangeDetectorRef } f
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductoService } from '../../services/producto.service';
-import { coincideProducto, prepararConsulta } from '../../utils/busqueda';
+import { coincideProducto, prepararConsulta, filtrarProductos } from '../../utils/busqueda';
 import { NotificationService } from '../../services/notification.service';
 import { Producto } from '../../Interfaces/producto.interface';
 
@@ -106,7 +106,7 @@ export class ControlStockComponent implements OnInit {
 
       // Filtro por barra de búsqueda
       const consulta = prepararConsulta(this.busqueda);
-      if (consulta.texto) filtrados = filtrados.filter(item => coincideProducto(item.producto, consulta));
+      if (consulta.texto) filtrados = filtrarProductos(filtrados, consulta, item => item.producto).items;
 
       return filtrados;
   }

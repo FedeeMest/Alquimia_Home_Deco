@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../services/confirm.service';
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router,RouterLink, RouterLinkActive } from '@angular/router';
@@ -13,6 +14,7 @@ import { NotificationService } from '../../../services/notification.service';
   styleUrl: './navbar.component.css'
 })
 export class NavbarComponent {
+  private confirmService = inject(ConfirmService);
   authService = inject(AuthService);
   productoService = inject(ProductoService);
   notificationService = inject(NotificationService);
@@ -33,9 +35,14 @@ export class NavbarComponent {
     this.authService.logout();
     this.closeMobileMenu();
   }
-  descargarPrecios() {
+  async descargarPrecios() {
     // El confirm nativo está bien por ahora para asegurar la intención
-    if (!confirm('¿Deseas descargar la lista de precios actual para usarla sin internet?')) return;
+    const ok = await this.confirmService.ask({
+      title: 'Descargar lista de precios',
+      message: 'Se descarga la lista de precios actual para consultarla sin internet.',
+      confirmText: 'Descargar', type: 'info'
+    });
+    if (!ok) return;
 
     this.cargandoSync = true;
     this.closeMobileMenu(); // Cerramos el menú para que vea la pantalla

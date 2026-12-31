@@ -470,12 +470,14 @@ html:has(.tienda dialog[open]) {
 .tienda .ficha {
   align-items: start;
   display: grid;
+  /* minmax(0): sin esto, muchas miniaturas estiran la página más allá de la pantalla */
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   padding-block: 6px 40px;
 }
 @media (min-width: 768px) {
   .tienda .ficha {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 44px;
     padding-top: 14px;
   }
@@ -712,6 +714,10 @@ html:has(.tienda dialog[open]) {
 }
 .tienda .visor-pie .miniaturas {
   margin: 0;
+  min-width: 0;
+}
+.tienda .visor-pie > :not(.miniaturas) {
+  flex: none;
 }
 .tienda .visor-pie .miniaturas button {
   width: 52px;

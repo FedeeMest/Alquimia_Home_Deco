@@ -32,7 +32,7 @@
           }
         </div>
         @if (p.fotos.length > 1) {
-          <div class="miniaturas">
+          <div class="miniaturas" [appActivaALaVista]="foto()">
             @for (f of p.fotos; track f) {
               <button
                 type="button"

@@ -23,6 +23,7 @@ import { PanelService } from '../../services/panel.service';
 import { TiendaService } from '../../services/tienda.service';
 import { fotoCloudinary } from '../../utils/foto';
 import { aTarjeta, Opcion } from '../../utils/tienda';
+import { ActivaALaVista } from '../tienda/activa-a-la-vista.directive';
 import { Cantidad } from '../tienda/cantidad';
 import { FotoDirective } from '../tienda/foto.directive';
 import { IconoLupa } from '../tienda/icono-lupa';
@@ -41,7 +42,7 @@ interface Lupa {
 /** Ficha de un producto: /producto/62, o /producto/62?opcion=70 con un tamaño ya elegido */
 @Component({
   selector: 'app-producto-publico',
-  imports: [RouterLink, Cantidad, FotoDirective, IconoLupa, PesosPipe, TarjetaProducto],
+  imports: [RouterLink, ActivaALaVista, Cantidad, FotoDirective, IconoLupa, PesosPipe, TarjetaProducto],
   templateUrl: './producto-publico.html',
   host: { class: 'tienda pagina' },
 })

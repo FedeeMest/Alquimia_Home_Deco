@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { ActivaALaVista } from './activa-a-la-vista.directive';
 import { FotoDirective } from './foto.directive';
 import { Modal } from './modal';
 
@@ -8,7 +9,7 @@ const DOBLE_TOQUE_MS = 320;
 /** Fotos a pantalla completa. Pellizco, doble toque, rueda, arrastre, deslizar y flechas del teclado. */
 @Component({
   selector: 'app-visor',
-  imports: [Modal, FotoDirective],
+  imports: [Modal, ActivaALaVista, FotoDirective],
   host: { '(document:keydown)': 'tecla($event)' },
   template: `
     <app-modal clase="visor" [titulo]="titulo()" (cerrar)="cerrar.emit()">
@@ -56,7 +57,7 @@ const DOBLE_TOQUE_MS = 320;
         <b class="min-w-14 text-center">{{ porcentaje() }}%</b>
         <button type="button" class="btn-icono text-2xl" aria-label="Acercar" (click)="acercarAlCentro(1.6)">+</button>
         @if (fotos().length > 1) {
-          <div class="miniaturas">
+          <div class="miniaturas" [appActivaALaVista]="indice()">
             @for (f of fotos(); track f) {
               <button
                 type="button"

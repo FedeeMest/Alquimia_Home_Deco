@@ -47,16 +47,16 @@
                 <a routerLink="/catalogo" class="hidden sm:inline-flex shrink-0 text-sm font-bold text-slate-600 hover:text-black underline underline-offset-4">Ver todo el catálogo</a>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-                <a *ngFor="let p of destacados()" [routerLink]="['/catalogo']" [queryParams]="{ producto: p.id }"
+                <a *ngFor="let t of destacados()" [routerLink]="['/producto', t.producto.id]"
                    class="group bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow">
                     <div class="aspect-square bg-white p-3 flex items-center justify-center border-b border-slate-100 overflow-hidden">
-                        <img [src]="p.imagenUrl" [alt]="p.nombre" loading="lazy" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500">
+                        <img [appFoto]="t.producto.fotos[0]" [ancho]="600" [alt]="t.producto.nombre" loading="lazy" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500">
                     </div>
                     <div class="p-3 sm:p-4">
-                        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{{ p.categoria }}</p>
-                        <p class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug mt-0.5">{{ p.nombre }}</p>
-                        <p class="text-base font-bold text-slate-900 mt-2">{{ (p.precio_tarjeta || p.precio) | currency:'ARS':'symbol-narrow':'1.0-0' }}</p>
-                        <p *ngIf="p.precio_efectivo" class="text-xs font-bold text-emerald-600">{{ p.precio_efectivo | currency:'ARS':'symbol-narrow':'1.0-0' }} <span class="font-medium text-emerald-600/70">efectivo / transf.</span></p>
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{{ t.producto.categoria }}</p>
+                        <p class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug mt-0.5">{{ t.producto.nombre }}</p>
+                        <p class="text-base font-bold text-slate-900 mt-2"><span *ngIf="t.desde" class="text-xs font-medium text-slate-500">Desde</span> {{ t.precio | currency:'ARS':'symbol-narrow':'1.0-0' }}</p>
+                        <p *ngIf="t.efectivo < t.precio" class="text-xs font-bold text-emerald-600">{{ t.efectivo | currency:'ARS':'symbol-narrow':'1.0-0' }} <span class="font-medium text-emerald-600/70">efectivo / transf.</span></p>
                     </div>
                 </a>
             </div>

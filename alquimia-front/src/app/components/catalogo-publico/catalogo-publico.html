@@ -1,527 +1,132 @@
-<ng-template #filtrosTemplate>
-    <div class="space-y-5 animate-fade-in-up">
-        <div class="relative group">
-            <input type="text" [(ngModel)]="terminoBusqueda" (ngModelChange)="aplicarFiltros()" placeholder="Buscar producto..." 
-                class="w-full pl-4 pr-10 py-2.5 rounded-md border border-slate-300 bg-slate-50 focus:bg-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 text-sm shadow-sm transition-all duration-300 outline-none">
-            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-            </div>
-        </div>
- 
-        <button *ngIf="terminoBusqueda || categoriaSeleccionada || proveedorSeleccionado || precioMin || precioMax" 
-                (click)="limpiarBusqueda()" 
-                class="w-full text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 py-2.5 rounded-md transition-all duration-200 active:scale-95 text-center">
-            Limpiar todos los filtros
-        </button>
- 
-        <div class="pt-2">
-            <h3 class="text-sm font-semibold text-slate-900 mb-2">Ordenar por</h3>
-            <select [(ngModel)]="ordenSeleccionado" (change)="aplicarFiltros()"
-                class="w-full rounded-md border border-slate-300 bg-slate-50 focus:bg-white py-2.5 px-3 text-sm text-slate-700 shadow-sm focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 cursor-pointer appearance-none transition-all duration-300 outline-none">
-                <option value="defecto">Más relevantes</option>
-                <option value="precio_asc">Menor precio</option>
-                <option value="precio_desc">Mayor precio</option>
-            </select>
-        </div>
- 
-        <div class="border-t border-slate-100 pt-4">
-            <button (click)="mostrarPrecio = !mostrarPrecio" class="flex items-center justify-between w-full text-left group">
-                <h3 class="text-sm font-semibold text-slate-900 group-hover:text-emerald-600 transition-colors duration-200">Precio</h3>
-                <svg [class.rotate-180]="!mostrarPrecio" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-            </button>
-            <div *ngIf="mostrarPrecio" class="flex items-center gap-2 mt-3 animate-fade-in-up">
-                <input type="number" [(ngModel)]="precioMin" placeholder="Mín." class="w-full px-2 py-1.5 border border-slate-300 bg-slate-50 focus:bg-white rounded-md text-sm focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 transition-all duration-300 outline-none">
-                <span class="text-slate-400">-</span>
-                <input type="number" [(ngModel)]="precioMax" placeholder="Máx." class="w-full px-2 py-1.5 border border-slate-300 bg-slate-50 focus:bg-white rounded-md text-sm focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 transition-all duration-300 outline-none">
-                <button (click)="aplicarFiltros(); cerrarFiltrosMobile()" class="p-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-md transition-all duration-200 shadow-sm active:scale-90 flex items-center justify-center" title="Aplicar filtro">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
-                </button>
-            </div>
-        </div>
- 
-        <div *ngIf="categoriasDisponibles.length > 0" class="border-t border-slate-100 pt-4">
-            <button (click)="mostrarCategorias = !mostrarCategorias" class="flex items-center justify-between w-full text-left group">
-                <h3 class="text-sm font-semibold text-slate-900 group-hover:text-emerald-600 transition-colors duration-200">Categorías</h3>
-                <svg [class.rotate-180]="!mostrarCategorias" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-            </button>
-            <ul *ngIf="mostrarCategorias" class="flex flex-col gap-2.5 mt-4 animate-fade-in-up max-h-52 overflow-y-auto pr-2 custom-scrollbar">
-                <li>
-                    <button (click)="categoriaSeleccionada = ''; aplicarFiltros(); cerrarFiltrosMobile()" 
-                        class="text-sm transition-all duration-200 text-left w-full relative pl-2"
-                        [ngClass]="categoriaSeleccionada === '' ? 'text-emerald-600 font-semibold border-l-2 border-emerald-500' : 'text-slate-500 hover:text-slate-800 border-l-2 border-transparent'">
-                        Todas
-                    </button>
-                </li>
-                <li *ngFor="let cat of categoriasDisponibles">
-                    <button (click)="seleccionarCategoria(cat); cerrarFiltrosMobile()" 
-                        class="text-sm transition-all duration-200 text-left w-full relative pl-2"
-                        [ngClass]="categoriaSeleccionada === cat ? 'text-emerald-600 font-semibold border-l-2 border-emerald-500' : 'text-slate-500 hover:text-slate-800 border-l-2 border-transparent'">
-                        {{ cat }}
-                    </button>
-                </li>
-            </ul>
-        </div>
-    </div>
-</ng-template>
- 
-<div class="min-h-screen bg-[#ebebeb] py-6 sm:py-10">
-    <div class="w-full max-w-[1600px] mx-auto px-4 lg:px-8 relative z-10">
- 
-        <!-- Acceso rápido al producto más vendido (Manteles) -->
-        <div *ngIf="!cargando && categoriaManteles && !terminoBusqueda && productosFiltrados.length > 0" class="w-full mb-5 sm:mb-6">
-            <button (click)="irACatalogoDeManteles()"
-                class="w-full flex items-center justify-between gap-3 sm:gap-4 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg pl-4 pr-4 py-3.5 sm:pl-5 sm:pr-5 sm:py-4 shadow-sm hover:shadow transition-all duration-200 active:scale-[0.99] text-left border-l-[3px] border-l-emerald-500">
-                <div class="min-w-0">
-                    <span class="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider">Más vendido</span>
-                    <p class="font-semibold text-sm sm:text-base text-slate-900 leading-tight mt-0.5">Manteles</p>
-                    <p class="text-slate-500 text-xs sm:text-sm mt-0.5">Ver todos los estampados disponibles</p>
-                </div>
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-            </button>
-        </div>
- 
-        
-        <div *ngIf="cargando" class="flex flex-col md:flex-row gap-6 items-start">
-            <div class="w-full md:w-[260px] h-96 bg-white rounded-xl border border-slate-200 animate-pulse shrink-0 hidden md:block"></div>
-            <div class="flex-1 w-full grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-                <div *ngFor="let item of [1,2,3,4,5,6,7,8]" class="bg-white rounded-md h-80 animate-pulse border border-slate-200"></div>
-            </div>
-        </div>
- 
-        <div class="flex flex-col md:flex-row gap-6 lg:gap-8 items-start" *ngIf="!cargando">
- 
-            <aside class="hidden md:block w-[260px] shrink-0 sticky top-24 z-30" *ngIf="productosOriginales.length > 0">
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 transition-all">
-                    <h1 class="text-2xl font-semibold text-slate-900 mb-6">
-                        {{ categoriaSeleccionada ? categoriaSeleccionada : 'Todos los productos' }}
-                        <span class="block text-sm font-normal text-slate-500 mt-1">{{ productosFiltrados.length }} resultados</span>
-                    </h1>
-                    <ng-container *ngTemplateOutlet="filtrosTemplate"></ng-container>
-                </div>
-            </aside>
- 
-            <main class="flex-1 w-full min-w-0">
-                
-                <div class="md:hidden sticky top-[64px] z-30 bg-[#ebebeb] pt-2 pb-2 -mx-4 px-4 mb-4 shadow-sm">
-                    <!-- Celular: buscador siempre a la vista -->
-                    <div class="relative mb-2">
-                        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-                        <input type="search" [(ngModel)]="terminoBusqueda" (ngModelChange)="aplicarFiltros()" placeholder="Buscar producto..." enterkeyhint="search" aria-label="Buscar producto"
-                            class="w-full h-12 pl-11 pr-11 rounded-full border border-slate-300 bg-white text-base shadow-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 [&::-webkit-search-cancel-button]:hidden">
-                        <button *ngIf="terminoBusqueda" type="button" (click)="terminoBusqueda = ''; aplicarFiltros()" aria-label="Borrar búsqueda"
-                            class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full text-slate-400 active:bg-slate-100">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto [&::-webkit-scrollbar]:hidden -mx-4 px-4" style="scrollbar-width: none; -ms-overflow-style: none;">
-                    <div class="flex items-center gap-2 w-max">
-                        
-                        <button (click)="categoriaSeleccionada = ''; aplicarFiltros()"
-                                class="whitespace-nowrap px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 active:scale-95 flex-shrink-0"
-                                [ngClass]="categoriaSeleccionada === '' ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm'">
-                            Todas
-                        </button>
-                        
-                        <button *ngFor="let cat of categoriasDisponibles"
-                                (click)="seleccionarCategoria(cat)"
-                                class="whitespace-nowrap px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 active:scale-95 flex-shrink-0"
-                                [ngClass]="categoriaSeleccionada === cat ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm'">
-                            {{ cat }}
-                        </button>
- 
-                        <div class="h-6 w-px bg-slate-300 mx-1 flex-shrink-0"></div>
- 
-                        <button (click)="toggleOrdenPrecio()"
-                                class="whitespace-nowrap flex items-center gap-1.5 px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 active:scale-95 flex-shrink-0"
-                                [ngClass]="(ordenSeleccionado === 'precio_asc' || ordenSeleccionado === 'precio_desc') ? 'bg-emerald-600 text-white border-emerald-600 shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm'">
-                            {{ ordenSeleccionado === 'precio_desc' ? 'Mayor precio' : 'Menor precio' }}
-                            <svg class="w-4 h-4 transition-transform duration-200" [class.rotate-180]="ordenSeleccionado === 'precio_desc'" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
-                        </button>
- 
-                    </div>
-                    </div>
-                </div>
-                <div *ngIf="productosOriginales.length === 0" class="bg-white rounded-md shadow-sm p-10 flex flex-col items-center justify-center text-center animate-fade-in-up">
-                    <svg class="w-16 h-16 text-slate-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>
-                    <h3 class="text-lg font-semibold text-slate-900 mb-1">El catálogo está vacío.</h3>
-                    <p class="text-slate-500 text-sm">Próximamente agregaremos nuevos productos.</p>
-                </div>
- 
-                <div *ngIf="productosOriginales.length > 0 && productosFiltrados.length === 0" class="bg-white rounded-md shadow-sm p-10 flex flex-col items-center justify-center text-center animate-fade-in-up">
-                    <svg class="w-16 h-16 text-slate-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-                    <h3 class="text-lg font-semibold text-slate-900 mb-1">
-                        <ng-container *ngIf="terminoBusqueda; else sinTexto">No encontramos "{{ terminoBusqueda }}"</ng-container>
-                        <ng-template #sinTexto>No hay productos con estos filtros</ng-template>
-                    </h3>
-                    <p class="text-slate-500 text-sm mb-5">Probá con otra palabra o mirá alguna de estas categorías:</p>
-                    <div class="flex flex-wrap justify-center gap-2 mb-6 max-w-lg">
-                        <button *ngFor="let cat of categoriasDisponibles" (click)="terminoBusqueda = ''; categoriaSeleccionada = cat; aplicarFiltros()"
-                                class="px-4 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 shadow-sm active:scale-95">
-                            {{ cat }}
-                        </button>
-                    </div>
-                    <button (click)="limpiarBusqueda()" class="px-6 py-2.5 bg-slate-900 hover:bg-black text-white font-semibold rounded-md transition-colors text-sm shadow-sm active:scale-95">
-                        Ver todos los productos
-                    </button>
-                </div>
- 
-                <div *ngIf="busquedaAproximada && productosVisibles.length > 0" class="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-md px-4 py-3 text-sm">
-                    <svg class="w-5 h-5 shrink-0 mt-px" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>
-                    <span>No encontramos exactamente "<strong>{{ terminoBusqueda }}</strong>". Te mostramos productos parecidos.</span>
-                </div>
-
-                <div *ngIf="productosVisibles.length > 0" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 text-left">
-                    <div *ngFor="let p of productosVisibles; let i = index; trackBy: trackById" 
-                         class="bg-white rounded-md shadow-sm hover:shadow-lg transition-shadow duration-300 border border-slate-200/60 overflow-hidden flex flex-col group relative cursor-pointer animate-fade-in-up opacity-0"
-                         [style.animation-fill-mode]="'forwards'"
-                         [style.animation-delay]="((i % itemsPorPagina) * 50) + 'ms'"
-                         (click)="abrirModal(p)">
-                        
-                        <div class="aspect-square bg-white relative p-4 flex items-center justify-center border-b border-slate-100 overflow-hidden">
-                            <img *ngIf="p.imagenUrl" [src]="p.imagenUrl" [alt]="p.nombre" loading="lazy" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500">
-                            <svg *ngIf="!p.imagenUrl" class="w-12 h-12 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                        </div>
- 
-                        <div class="p-4 flex flex-col flex-1 bg-white">
-                            <span *ngIf="contarVariantes(p) > 1" class="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full w-fit mb-1.5">
-                                {{ contarVariantes(p) }} tamaños disponibles
-                            </span>
-                            <p class="text-xs font-bold text-slate-900 line-clamp-2 leading-snug mb-3">
-                                {{ nombreEnGrilla(p) }}
-                            </p>
- 
-                            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Precio con Tarjeta</span>
-                            <ng-container *ngIf="infoPrecioCard(p) as infoPrecio">
-                                <div class="text-lg font-bold text-slate-900 leading-none mb-1.5">
-                                    <span *ngIf="infoPrecio.desde" class="text-xs font-semibold text-slate-400 align-top mr-0.5">Desde</span>{{ infoPrecio.precioTarjeta | currency:'ARS':'symbol-narrow':'1.0-0' }}
-                                </div>
-        
-                                <div *ngIf="infoPrecio.precioEfectivo" class="inline-flex items-baseline gap-1 w-fit">
-                                    <span *ngIf="infoPrecio.desde" class="text-[10px] font-semibold text-emerald-600/70">Desde</span>
-                                    <span class="text-[11px] sm:text-sm font-bold text-emerald-600">
-                                        {{ infoPrecio.precioEfectivo | currency:'ARS':'symbol-narrow':'1.0-0' }}
-                                    </span>
-                                    <span class="text-[10px] text-emerald-600/70 font-medium">efectivo / transf.</span>
-                                </div>
-                            </ng-container>
- 
-                            <div class="mt-auto pt-2 flex flex-col gap-2">
-                                <span *ngIf="!p.disponible" class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-red-600 uppercase tracking-wide bg-red-50 px-2 py-1 rounded border border-red-100 w-fit">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    Sin stock
-                                </span>
-                                <div class="flex gap-2">
-                                    <button (click)="$event.stopPropagation(); abrirModal(p)"
-                                            class="flex-1 text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 py-2 rounded-md transition-all duration-200 active:scale-95 text-center">
-                                        Ver más info
-                                    </button>
-                                    <button (click)="$event.stopPropagation(); agregarAlCarrito(p, 1)"
-                                            [disabled]="!p.disponible"
-                                            class="relative flex-1 overflow-hidden flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold text-white bg-slate-900 hover:bg-black hover:shadow-md disabled:bg-slate-200 disabled:text-slate-400 disabled:pointer-events-none py-2 rounded-md transition-all duration-300 active:scale-95 text-center
-                                                   before:content-[''] before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent before:skew-x-[-20deg] before:transition-transform before:duration-700 hover:before:translate-x-full">
-                                        <svg class="relative z-10 w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" /></svg>
-                                        <span class="relative z-10">Agregar</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
- 
-                    <div *ngIf="cargandoMas" class="col-span-2 md:col-span-3 lg:col-span-4 py-12 flex flex-col items-center justify-center bg-slate-50/50 rounded-xl border-2 border-dashed border-slate-200 mt-2">
-                        <svg class="animate-spin h-10 w-10 text-emerald-500 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <p class="text-slate-500 font-semibold animate-pulse tracking-wide">Cargando más artículos...</p>
-                    </div>
-                </div> 
- 
-                <div *ngIf="productosVisibles.length < productosFiltrados.length && !cargandoMas" class="mt-10 mb-4 flex justify-center w-full">
-                    <button (click)="cargarMas()" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm py-2.5 px-6 rounded-md transition-all duration-200 shadow-sm active:scale-95">
-                        Cargar más productos
-                    </button>
-                </div>
-            </main>
-        </div> 
-    </div>
+@let r = filtros.resultado();
+<div class="contenedor titulo-pagina">
+  <h1>{{ titulo() }}</h1>
 </div>
- 
-<div *ngIf="productoSeleccionado" class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-hidden">
-    <div (click)="cerrarModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"></div>
-    
-    <div class="bg-white w-full sm:max-w-5xl sm:rounded-lg shadow-2xl relative z-10 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] animate-fade-in-up sm:animate-scale-up overflow-hidden">
-        
-        <button (click)="cerrarModal()" 
-                class="absolute z-50 p-2.5 bg-slate-900 hover:bg-black text-white rounded-full transition-all duration-200 shadow-xl border-2 border-white/20 active:scale-90 hover:rotate-90"
-                style="top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right));">
-            <svg class="w-6 h-6 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
- 
-        <div class="flex-1 overflow-y-auto custom-scrollbar">
-            
-            <div class="flex flex-col md:flex-row border-b border-slate-200">
-                <div class="w-full md:w-1/2 h-[45vh] md:h-auto md:min-h-[400px] p-0 flex justify-center items-center bg-white border-b md:border-b-0 md:border-r border-slate-200 relative group/zoom overflow-hidden cursor-zoom-in shrink-0"
-                     (click)="abrirImagenAmpliada(productoSeleccionado.imagenUrl)">
-                     
-                    <img *ngIf="productoSeleccionado.imagenUrl" 
-                         [src]="productoSeleccionado.imagenUrl" 
-                         class="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 origin-center group-hover/zoom:scale-[1.3]">
-                    
-                    <svg *ngIf="!productoSeleccionado.imagenUrl" class="w-32 h-32 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    
-                    <div *ngIf="productoSeleccionado.imagenUrl" class="absolute bottom-4 right-4 bg-white/90 backdrop-blur text-slate-800 p-2.5 rounded-full shadow-lg border border-slate-200 opacity-0 md:group-hover/zoom:opacity-100 transition-opacity duration-300 pointer-events-none hidden md:block">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM10.5 7.5v6m3-3h-6" /></svg>
-                    </div>
-                </div>
- 
-                <div class="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center bg-white shrink-0">
-                    <span class="text-xs text-slate-400 mb-2">Nuevo | {{ productoSeleccionado.categoria }}</span>
-                    <h2 class="text-2xl font-semibold text-slate-900 mb-1 leading-tight">{{ productoSeleccionado.nombre }}</h2>
-                    
-                    <span class="text-xs text-slate-400 mb-5">Código: {{ productoSeleccionado.codigo_barra || 'Sin código' }}</span>
- 
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 block">Precio con Tarjeta</span>
-                    <div class="text-4xl font-bold text-slate-900 mb-4">
-                        {{ (productoSeleccionado.precio_tarjeta || productoSeleccionado.precio) | currency:'ARS':'symbol-narrow':'1.0-0' }}
-                    </div>
- 
-                    <div *ngIf="productoSeleccionado.precio_efectivo" class="inline-flex items-center bg-emerald-50 px-3 py-2 sm:px-4 sm:py-2 rounded-lg mb-6 border border-emerald-200 max-w-full">
-                        <span class="text-base sm:text-lg font-bold text-emerald-700 truncate">
-                            {{ productoSeleccionado.precio_efectivo | currency:'ARS':'symbol-narrow':'1.0-0' }} en efectivo/transf.
-                        </span>
-                    </div>
-                    
-                    <div class="mb-6">
- 
-                        <div class="mb-6" *ngIf="variantesDelProducto.length > 1">
-                            <p class="text-sm font-semibold text-slate-900 mb-2">Tamaño:</p>
-                            <div class="flex flex-wrap gap-2">
-                                <button *ngFor="let v of variantesDelProducto"
-                                        (click)="seleccionarVariante(v)"
-                                        [disabled]="v.id === productoSeleccionado.id"
-                                        [ngClass]="v.id === productoSeleccionado.id 
-                                            ? 'bg-slate-900 text-white border-slate-900' 
-                                            : 'bg-white text-slate-700 border-slate-300 hover:border-slate-900 hover:text-slate-900'"
-                                        class="px-4 py-2 rounded-md border text-sm font-medium transition-all duration-150 disabled:cursor-default">
-                                    {{ v.tamano || 'Sin tamaño' }}
-                                </button>
-                            </div>
-                        </div>
- 
-                        <p class="text-sm font-semibold text-slate-900 mb-2">Cantidad:</p>
-                        
-                        <div class="flex items-center gap-4" *ngIf="getCantidadDisponible(productoSeleccionado) > 0">
-                            <div class="flex items-center border border-slate-300 rounded-md bg-white w-fit h-12">
-                                <button (click)="cantidadModal = cantidadModal > 1 ? cantidadModal - 1 : 1" 
-                                        class="w-12 h-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all duration-100 active:scale-90 text-xl font-medium">
-                                    -
-                                </button>
-                                
-                                <span class="w-10 text-center font-semibold text-slate-900">{{ cantidadModal }}</span>
-                                
-                                <button (click)="cantidadModal = cantidadModal < getCantidadDisponible(productoSeleccionado) ? cantidadModal + 1 : cantidadModal" 
-                                        [disabled]="cantidadModal >= getCantidadDisponible(productoSeleccionado)"
-                                        class="w-12 h-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-all duration-100 active:scale-90 text-xl font-medium">
-                                    +
-                                </button>
-                            </div>
-                            
-                            <span class="text-sm text-slate-500 font-medium">({{ getCantidadDisponible(productoSeleccionado) }} disponibles)</span>
-                        </div>
- 
-                        <div *ngIf="productoSeleccionado.disponible && getCantidadDisponible(productoSeleccionado) === 0" class="bg-orange-50 border border-orange-200 text-orange-700 px-4 py-2.5 rounded-md text-sm font-medium flex items-center gap-2 mt-2 animate-fade-in-up">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            Ya tenés todo el stock disponible en tu carrito.
-                        </div>
-                    </div>
-                </div>
-            </div>
- 
-            <div class="p-6 md:p-10 bg-white">
-                <h3 class="text-xl font-normal text-slate-900 mb-6 border-b border-slate-100 pb-4">Descripción</h3>
-                <p *ngIf="productoSeleccionado.descripcion" class="text-slate-600 text-sm md:text-base leading-relaxed whitespace-pre-line">
-                    {{ productoSeleccionado.descripcion }}
-                </p>
-                <p *ngIf="!productoSeleccionado.descripcion" class="text-slate-400 italic text-sm">
-                    No hay descripción disponible para este producto.
-                </p>
-            </div>
-            
-        </div> 
- 
-        <div class="bg-white border-t border-slate-200 p-4 sm:p-6 z-20 shrink-0" style="padding-bottom: max(1rem, env(safe-area-inset-bottom));">
-            <div class="flex flex-col sm:flex-row gap-3">
-                <button (click)="consultarPorWhatsApp(productoSeleccionado)" class="flex-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold py-3.5 rounded-md transition-all duration-200 active:scale-[0.98] text-center order-2 sm:order-1">
-                    Consultar por WhatsApp
-                </button>
-                <button (click)="agregarAlCarrito(productoSeleccionado, cantidadModal)" 
-                        [disabled]="!productoSeleccionado.disponible || getCantidadDisponible(productoSeleccionado) === 0 || agregadoExito" 
-                        [ngClass]="agregadoExito ? 'bg-emerald-600 text-white disabled:bg-emerald-600 disabled:text-white' : 'bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-500 text-white'"
-                        class="flex-1 font-semibold py-3.5 rounded-md transition-all duration-200 active:scale-[0.98] shadow-sm text-center order-1 sm:order-2 flex justify-center items-center gap-2">
-                    
-                    <ng-container *ngIf="agregadoExito">
-                        <svg class="w-5 h-5 animate-scale-up" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
-                        ¡Agregado!
-                    </ng-container>
- 
-                    <ng-container *ngIf="!agregadoExito">
-                        {{ !productoSeleccionado.disponible ? 'Producto sin stock' : (getCantidadDisponible(productoSeleccionado) === 0 ? 'Sin stock adicional' : 'Agregar al carrito') }}
-                    </ng-container>
- 
-                </button>
-            </div>
-        </div>
-        
-    </div>
-</div> 
- 
 
- 
-<!-- Celular: barra inferior con Filtros y Carrito (no tapa las tarjetas) -->
-<div *ngIf="!isFiltrosMobileOpen && !isCarritoOpen && !productoSeleccionado && productosOriginales.length > 0"
-     class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex gap-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
-    <button (click)="abrirFiltrosMobile()"
-            class="h-12 px-5 rounded-full border border-slate-300 bg-white text-slate-800 font-semibold flex items-center gap-2 active:bg-slate-50">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" /></svg>
+<div class="barra-filtros" #barra>
+  <div class="contenedor">
+    <div class="fila-buscar">
+      <label class="buscador">
+        <span class="solo-lector">Buscar productos</span>
+        <input
+          #campo
+          id="buscador"
+          type="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          maxlength="60"
+          placeholder="Buscar mantel, difusor"
+          [value]="filtros.filtros().q"
+          (input)="escribir($event)"
+          (keydown.enter)="campo.blur()"
+        />
+        @if (filtros.filtros().q) {
+          <button type="button" class="btn-icono" aria-label="Borrar búsqueda" (click)="limpiar(campo)">
+            <svg width="20" height="20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="m4 4 12 12M16 4 4 16" />
+            </svg>
+          </button>
+        }
+      </label>
+      <button type="button" class="btn-filtros" (click)="panel.abrir('filtros')">
         Filtros
-        <span *ngIf="cantidadFiltrosActivos > 0" class="bg-rose-500 text-white text-[11px] font-bold min-w-5 h-5 px-1 flex items-center justify-center rounded-full">{{ cantidadFiltrosActivos }}</span>
-    </button>
-    <button (click)="abrirCarrito()"
-            class="flex-1 h-12 px-4 rounded-full bg-slate-900 text-white font-semibold flex items-center justify-between gap-2 active:bg-black">
-        <span class="flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
-            Carrito
-            <span class="bg-emerald-500 text-white text-[11px] font-bold min-w-5 h-5 px-1 flex items-center justify-center rounded-full">{{ cantidadItemsCarrito }}</span>
-        </span>
-        <span *ngIf="cantidadItemsCarrito > 0" class="font-bold">{{ totalCarritoTarjeta | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
-    </button>
+        @if (filtros.activos(); as n) {
+          <span class="contador">{{ n }}</span>
+        }
+      </button>
+    </div>
+    <div class="fila-pestanas">
+      <button type="button" class="enlace" (click)="panel.abrir('categorias')">Categorías</button>
+      <nav class="pestanas" #pestanas aria-label="Categorías">
+        <a routerLink="/catalogo" queryParamsHandling="preserve" [attr.aria-current]="filtros.categoria() ? null : 'page'">Todo</a>
+        @for (c of tienda.categorias(); track c.slug) {
+          <a
+            [routerLink]="['/catalogo', c.slug]"
+            queryParamsHandling="preserve"
+            [attr.aria-current]="filtros.categoria() === c.slug ? 'page' : null"
+            >{{ c.nombre }}</a
+          >
+        }
+      </nav>
+    </div>
+  </div>
 </div>
 
-<button *ngIf="!isCarritoOpen && !isFiltrosMobileOpen && !productoSeleccionado" 
-        (click)="abrirCarrito()" aria-label="Ver carrito"
-        class="hidden md:flex fixed bottom-6 right-6 z-40 bg-slate-900 text-white p-4 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
-    <div class="relative">
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
-        <span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full">
-            {{ cantidadItemsCarrito }}
-        </span>
-    </div>
-</button>
- 
-<div *ngIf="isFiltrosMobileOpen" class="fixed inset-0 z-[110] overflow-hidden md:hidden">
-    <div (click)="cerrarFiltrosMobile()" class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-    <div class="absolute inset-y-0 left-0 max-w-[85vw] w-full flex">
-        <div class="w-full h-full bg-white shadow-2xl flex flex-col transform transition-transform duration-300">
-            
-            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-                <h2 class="text-xl font-semibold text-slate-900 flex items-center gap-2">
-                    Filtros
-                    <span *ngIf="cantidadFiltrosActivos > 0" class="bg-rose-100 text-rose-600 text-xs font-bold px-2 py-0.5 rounded-full">{{ cantidadFiltrosActivos }} activos</span>
-                </h2>
-                <button (click)="cerrarFiltrosMobile()" class="p-2 text-slate-400 hover:text-slate-900 rounded-full transition-colors hover:bg-slate-100 active:scale-90">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-            </div>
-            
-            <div class="flex-1 overflow-y-auto p-6 bg-white custom-scrollbar">
-                <ng-container *ngTemplateOutlet="filtrosTemplate"></ng-container>
-            </div>
- 
-            <div class="p-6 bg-white border-t border-slate-200">
-                <button (click)="cerrarFiltrosMobile()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3.5 rounded-md transition-all duration-200 active:scale-[0.98]">
-                    Ver {{ productosFiltrados.length }} resultados
-                </button>
-            </div>
+<div class="contenedor con-lateral">
+  <nav class="lateral-categorias" aria-label="Todas las categorías">
+    <a routerLink="/catalogo" queryParamsHandling="preserve" [attr.aria-current]="filtros.categoria() ? null : 'page'"
+      ><span>Todo el catálogo</span><small>{{ tienda.productos().length || '' }}</small></a
+    >
+    @for (c of tienda.categorias(); track c.slug) {
+      <a
+        [routerLink]="['/catalogo', c.slug]"
+        queryParamsHandling="preserve"
+        [attr.aria-current]="filtros.categoria() === c.slug ? 'page' : null"
+        ><span>{{ c.nombre }}</span
+        ><small>{{ c.cantidad }}</small></a
+      >
+    }
+  </nav>
+
+  <div>
+    @if (manteles(); as m) {
+      <a class="destacado" [routerLink]="['/catalogo', m.slug]">
+        <span><small>Más vendido</small><b>{{ m.nombre }}</b><i>Ver todos los estampados</i></span>
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m8 5 6 6-6 6" />
+        </svg>
+      </a>
+    }
+    @if (tienda.estado() === 'cargando') {
+      <div class="resultados"><p>Cargando productos</p></div>
+      <div class="grilla" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="tarjeta esqueleto"><div class="foto"></div></div>
+        }
+      </div>
+    } @else if (tienda.estado() === 'error') {
+      <div class="vacio">
+        <h2>No pudimos cargar el catálogo</h2>
+        <p>Revisá tu conexión y probá de nuevo.</p>
+        <div><button type="button" class="btn" (click)="tienda.cargar()">Reintentar</button></div>
+      </div>
+    } @else {
+      <div class="resultados" aria-live="polite">
+        <p>
+          @if (r.aproximado) {
+            No encontramos “{{ filtros.filtros().q }}” tal cual. Estos se parecen.
+          } @else {
+            {{ r.tarjetas.length }} {{ r.tarjetas.length === 1 ? 'producto' : 'productos' }}
+          }
+        </p>
+        @for (e of etiquetas(); track e.texto) {
+          <button type="button" class="etiqueta" [attr.aria-label]="'Quitar filtro ' + e.texto" (click)="filtros.cambiar(e.quitar)">
+            {{ e.texto }} ×
+          </button>
+        }
+      </div>
+
+      <div class="grilla">
+        @for (t of filtros.visibles(); track t.producto.id) {
+          <app-tarjeta-producto [tarjeta]="t" />
+        }
+      </div>
+
+      @if (!r.tarjetas.length) {
+        <div class="vacio">
+          <h2>No hay productos con esa búsqueda</h2>
+          <p>{{ filtros.filtros().q ? 'Probá con otra palabra o preguntanos si lo conseguimos.' : 'Probá con otros filtros.' }}</p>
+          <div>
+            <a class="btn" routerLink="/catalogo" (click)="verTodo()">Ver todo el catálogo</a>
+            <button type="button" class="btn secundario" (click)="consulta.preparar({ tipo: 'busqueda' })">Preguntar por WhatsApp</button>
+          </div>
         </div>
-    </div>
-</div>
- 
-<div *ngIf="isCarritoOpen" class="fixed inset-0 z-[110] overflow-hidden">
-    <div (click)="cerrarCarrito()" class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-    <div class="absolute inset-y-0 right-0 max-w-md w-full flex">
-        <div class="w-full h-full bg-white shadow-2xl flex flex-col transform transition-transform duration-300">
-            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-                <h2 class="text-xl font-semibold text-slate-900">Tu Carrito</h2>
-                <button (click)="cerrarCarrito()" class="p-2 text-slate-400 hover:text-slate-900 rounded-full transition-colors hover:bg-slate-100 active:scale-90">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-            </div>
-            <div class="flex-1 overflow-y-auto p-6 bg-slate-50">
-                <div *ngIf="carrito.length === 0" class="h-full flex flex-col items-center justify-center text-center opacity-70">
-                    <div class="w-16 h-16 text-slate-300 mb-4 mx-auto">
-                        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" /></svg>
-                    </div>
-                    <p class="text-slate-500 font-semibold">Tu carrito está vacío.</p>
-                </div>
-                
-                <div *ngIf="carrito.length > 0" class="space-y-4">
-                    <div *ngFor="let item of carrito; let i = index" class="bg-white p-3 rounded-md shadow-sm border border-slate-200 flex items-center gap-4 transition-all hover:border-slate-300">
-                        <div (click)="verDetalleDesdeCarrito(item.producto)" class="w-16 h-16 rounded-md bg-slate-50 border border-slate-100 p-1 relative cursor-pointer">
-                            <img *ngIf="item.producto?.imagenUrl" [src]="item.producto.imagenUrl" class="w-full h-full object-contain">
-                            <span class="absolute -top-2 -right-2 bg-slate-900 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-sm">{{ item.cantidad }}</span>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <h4 (click)="verDetalleDesdeCarrito(item.producto)" 
-                                class="text-sm font-semibold text-slate-800 truncate mb-1 cursor-pointer hover:text-emerald-600 hover:underline transition-colors w-fit">{{ item.producto?.nombre }}</h4>
-                            <p class="text-sm font-normal text-slate-900 mb-2">{{ item.producto?.precio | currency:'ARS':'symbol-narrow':'1.0-0' }}</p>
-                            <div class="flex items-center border border-slate-200 rounded-md w-fit">
-                                <button (click)="cambiarCantidadCarrito(i, -1)"
-                                        class="w-7 h-7 flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors text-sm font-medium active:scale-90">-</button>
-                                <span class="w-7 text-center text-sm font-semibold text-slate-900">{{ item.cantidad }}</span>
-                                <button (click)="cambiarCantidadCarrito(i, 1)"
-                                        class="w-7 h-7 flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors text-sm font-medium active:scale-90">+</button>
-                            </div>
-                        </div>
-                        <button (click)="eliminarDelCarrito(i)" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all duration-200 active:scale-90" title="Eliminar">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="p-6 bg-white border-t border-slate-200">
-                
-                <div class="flex flex-col gap-3 mb-5">
-                    <div class="flex items-end justify-between px-1">
-                        <span class="text-sm font-semibold text-slate-500">Total Tarjeta</span>
-                        <span class="text-xl font-bold text-slate-900">{{ totalCarritoTarjeta | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
-                    </div>
-                    
-                    <div class="flex items-end justify-between bg-emerald-50 p-3 rounded-lg border border-emerald-200 shadow-sm">
-                        <span class="text-sm font-bold text-emerald-800">Total Efectivo / Transf.</span>
-                        <span class="text-xl font-bold text-emerald-800">{{ totalCarritoEfectivo | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
-                    </div>
-                </div>
- 
-                <button (click)="enviarPedidoWhatsApp()" [disabled]="carrito.length === 0" 
-                    class="w-full bg-[#1fa855] hover:bg-[#1a9049] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-md transition-all duration-200 active:scale-[0.98]">
-                    <span class="flex items-center justify-center gap-2"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.04 21.5h-.01a9.45 9.45 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.46 9.48-9.46 2.53 0 4.9.99 6.69 2.78a9.4 9.4 0 0 1 2.77 6.69c0 5.22-4.25 9.46-9.46 9.46zm8.05-17.51A11.32 11.32 0 0 0 12.04.66C5.77.66.67 5.76.66 12.03c0 2 .52 3.96 1.52 5.69L.57 23.34l5.75-1.51a11.35 11.35 0 0 0 5.71 1.46h.01c6.27 0 11.37-5.1 11.38-11.37 0-3.04-1.18-5.89-3.33-8.04z"/></svg> Enviar pedido por WhatsApp</span>
-                </button>
-                <p class="text-[11px] text-slate-400 text-center mt-2">Se abre WhatsApp con tu pedido listo para enviar.</p>
-            </div>
+      } @else if (r.tarjetas.length > filtros.cuantos()) {
+        <div class="ver-mas">
+          <p>Viste {{ filtros.cuantos() }} de {{ r.tarjetas.length }}</p>
+          <button type="button" class="btn secundario" (click)="filtros.mostrarMas()">Mostrar más</button>
         </div>
-    </div>
-</div>
- 
-<div *ngIf="imagenAmpliada" class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/95 backdrop-blur-md animate-fade-in p-4 md:p-10" (click)="cerrarImagenAmpliada()">
-    
-    <!-- Botón de cierre con env() para esquivar el notch/Dynamic Island -->
-    <button class="absolute text-white/70 hover:text-white p-4 rounded-full hover:bg-white/10 transition-colors z-10 active:scale-90" 
-            style="top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right));"
-            title="Cerrar (Esc)">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-8 h-8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-    </button>
-    
-    <img [src]="imagenAmpliada" 
-         alt="Imagen ampliada del producto"
-         loading="lazy"
-         width="1200"
-         height="1200"
-         class="max-w-full max-h-full object-contain drop-shadow-2xl animate-scale-up" 
-         (click)="$event.stopPropagation()">
-         
-    <!-- Safe area bottom agregada al texto para que no lo pise la barrita de inicio de iOS -->
-    <div class="absolute bottom-6 text-white/50 text-xs font-bold tracking-widest uppercase pointer-events-none"
-         style="margin-bottom: env(safe-area-inset-bottom);">
-        Tocá o hacé clic para cerrar
-    </div>
+      }
+    }
+  </div>
 </div>

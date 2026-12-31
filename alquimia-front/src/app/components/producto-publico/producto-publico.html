@@ -1,0 +1,145 @@
+@if (producto(); as p) {
+  @let o = opcion();
+  <div class="contenedor">
+    <a class="enlace volver" [routerLink]="p.categoriaSlug ? ['/catalogo', p.categoriaSlug] : ['/catalogo']"
+      >← Volver a {{ p.categoria || 'catálogo' }}</a
+    >
+
+    <div class="ficha">
+      <div>
+        <div class="galeria-marco">
+          <div
+            class="galeria"
+            #galeria
+            tabindex="0"
+            aria-label="Fotos del producto"
+            (scroll)="alDeslizar()"
+            (pointermove)="moverLupa($event)"
+            (pointerleave)="lupa.set(null)"
+            (click)="ampliar()"
+          >
+            @for (f of p.fotos; track f) {
+              <div><img [appFoto]="f" [ancho]="1000" [alt]="p.nombre" draggable="false" /></div>
+            } @empty {
+              <div class="foto"><span class="sin-foto">Sin foto</span></div>
+            }
+          </div>
+          @if (lupa(); as l) {
+            <div class="lupa" [style]="l.recuadro"></div>
+          }
+          @if (p.fotos.length) {
+            <button type="button" class="btn btn-ampliar" (click)="ampliar()"><app-icono-lupa />Ampliar</button>
+          }
+        </div>
+        @if (p.fotos.length > 1) {
+          <div class="miniaturas">
+            @for (f of p.fotos; track f) {
+              <button
+                type="button"
+                [attr.aria-label]="'Foto ' + ($index + 1)"
+                [attr.aria-pressed]="$index === foto()"
+                (click)="verFoto($index)"
+              >
+                <img [appFoto]="f" [ancho]="160" alt="" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="ficha-info">
+        <div class="lupa-panel" #panelLupa aria-hidden="true" [style.visibility]="lupa() ? 'visible' : 'hidden'">
+          @if (lupa(); as l) {
+            <img [appFoto]="l.foto" [ancho]="1600" alt="" [style]="l.imagen" />
+          }
+        </div>
+
+        <h1>{{ p.nombre }}</h1>
+        <p class="precio-grande">
+          @if (!o && p.opciones.length > 1) {
+            <small>Desde</small>
+          }
+          {{ precio().precio | pesos }} <small>con tarjeta</small>
+        </p>
+        @if (precio().efectivo < precio().precio) {
+          <p class="efectivo grande">{{ precio().efectivo | pesos }} <small>en efectivo o transferencia</small></p>
+        }
+
+        @if (p.opciones.length > 1) {
+          <span class="rotulo">Tamaño</span>
+          <div class="opciones">
+            @for (x of p.opciones; track x.id) {
+              <button type="button" [attr.aria-pressed]="x.id === o?.id" (click)="opcion.set(x)">
+                <span>{{ x.nombre }}{{ x.stock ? '' : ' (sin stock)' }}</span
+                ><span>{{ x.precio | pesos }}</span>
+              </button>
+            }
+          </div>
+        } @else if (p.opciones[0].nombre; as medida) {
+          <p class="rotulo">Tamaño: {{ medida }}</p>
+        }
+
+        @if (o && o.stock) {
+          @if (libre() > 0) {
+            <span class="rotulo">Cantidad</span>
+            <div class="fila-cantidad">
+              <app-cantidad class="chica" [valor]="cantidad()" [min]="1" [max]="libre()" (cambiar)="cantidad.set(cantidad() + $event)" />
+              @if (o.stock <= 3) {
+                <span class="quedan">{{ o.stock === 1 ? 'Queda 1' : 'Quedan ' + o.stock }}</span>
+              }
+            </div>
+          } @else {
+            <p class="rotulo">Ya tenés en tu carrito todo lo que queda.</p>
+          }
+        } @else if (o || !p.disponible) {
+          <p class="rotulo sin-stock">Sin stock por ahora</p>
+        }
+
+        <div class="comprar">
+          @if (!o && p.disponible) {
+            <button type="button" class="btn" (click)="panel.abrir('opciones:' + p.id)">Elegir tamaño</button>
+          } @else if (libre() > 0) {
+            <button type="button" class="btn" (click)="agregar()">Agregar{{ cantidad() > 1 ? ' ' + cantidad() : '' }}</button>
+          } @else {
+            <button type="button" class="btn" [disabled]="!carrito.cantidad()" (click)="panel.abrir('carrito')">Ver mi carrito</button>
+          }
+          <button type="button" class="btn secundario" (click)="consulta.preparar({ tipo: 'producto', producto: p, opcion: o })">
+            Consultar
+          </button>
+        </div>
+
+        @if (descripcion(); as d) {
+          <p class="descripcion">{{ d }}</p>
+        }
+        <button type="button" class="enlace" (click)="copiarLink()">{{ copiado() || 'Copiar link del producto' }}</button>
+      </div>
+    </div>
+
+    @if (relacionados().length) {
+      <div class="relacionados">
+        <h2>También en {{ p.categoria || 'el catálogo' }}</h2>
+        <div class="grilla">
+          @for (t of relacionados(); track t.producto.id) {
+            <app-tarjeta-producto [tarjeta]="t" />
+          }
+        </div>
+      </div>
+    }
+  </div>
+} @else if (tienda.estado() === 'cargando') {
+  <div class="contenedor">
+    <div class="ficha esqueleto" aria-hidden="true"><div class="foto"></div></div>
+  </div>
+} @else if (tienda.estado() === 'error') {
+  <div class="contenedor vacio">
+    <h2>No pudimos cargar el producto</h2>
+    <p>Revisá tu conexión y probá de nuevo.</p>
+    <div><button type="button" class="btn" (click)="tienda.cargar()">Reintentar</button></div>
+  </div>
+} @else {
+  <div class="contenedor vacio">
+    <h2>Este producto ya no está</h2>
+    <p>Puede que se haya vendido o que haya cambiado el link.</p>
+    <div><a class="btn" routerLink="/catalogo">Ver catálogo</a></div>
+  </div>
+}

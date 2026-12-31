@@ -1,10 +1,20 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, Routes, UrlMatcher } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
 import { MainLayoutComponent } from './components/layout/main-layout/main-layout';
 import { CatalogoPublicoComponent } from './components/catalogo-publico/catalogo-publico';
 import { PublicLayoutComponent } from './components/layout/public-layout/public-layout';
 import { HomeComponent } from './components/home/home';
+import { ProductoPublicoComponent } from './components/producto-publico/producto-publico';
+
+// /catalogo y /catalogo/manteles son la misma pantalla: así no se vuelve a armar al cambiar de categoría
+const catalogo: UrlMatcher = (partes) => (partes[0]?.path === 'catalogo' && partes.length <= 2 ? { consumed: partes } : null);
+
+// Los links que ya se compartieron (/catalogo?producto=62) abren la ficha nueva
+const linkViejo = (ruta: ActivatedRouteSnapshot) => {
+    const id = ruta.queryParamMap.get('producto');
+    return !id || inject(Router).createUrlTree(['/producto', id], { queryParams: { opcion: id } });
+};
 
 export const routes: Routes = [
     // RUTAS PÚBLICAS
@@ -13,7 +23,8 @@ export const routes: Routes = [
     component: PublicLayoutComponent,
     children: [
       { path: '', component: HomeComponent, pathMatch: 'full' }, // La página principal
-      { path: 'catalogo', component: CatalogoPublicoComponent } // El catálogo
+      { matcher: catalogo, component: CatalogoPublicoComponent, canActivate: [linkViejo] }, // El catálogo
+      { path: 'producto/:id', component: ProductoPublicoComponent } // La ficha de un producto
     ]
     },
 

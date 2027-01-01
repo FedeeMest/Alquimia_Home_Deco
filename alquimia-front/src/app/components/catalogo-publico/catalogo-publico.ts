@@ -27,13 +27,6 @@ export class CatalogoPublicoComponent {
 
   protected categoria = computed(() => this.tienda.categorias().find((c) => c.slug === this.filtros.categoria()));
   protected titulo = computed(() => this.categoria()?.nombre ?? 'Catálogo');
-  /** Lo más vendido, a un toque desde la portada del catálogo */
-  protected manteles = computed(() =>
-    this.filtros.categoria() || this.filtros.filtros().q || this.filtros.activos()
-      ? undefined
-      : this.tienda.categorias().find((c) => c.slug.includes('mantel')),
-  );
-
   /** Filtros aplicados, para poder quitarlos de a uno */
   protected etiquetas = computed(() => {
     const { min, max, orden, disponible } = this.filtros.filtros();

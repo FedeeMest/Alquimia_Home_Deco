@@ -1,11 +1,8 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AvisosService } from '../../services/avisos.service';
-import { CarritoService } from '../../services/carrito.service';
 import { ConsultaService } from '../../services/consulta.service';
 import { PanelService } from '../../services/panel.service';
 import { Tarjeta } from '../../utils/tienda';
-import { Cantidad } from './cantidad';
 import { FotoDirective } from './foto.directive';
 import { IconoLupa } from './icono-lupa';
 import { PesosPipe } from './pesos.pipe';
@@ -13,7 +10,7 @@ import { ZoomCursor } from './zoom-cursor.directive';
 
 @Component({
   selector: 'app-tarjeta-producto',
-  imports: [RouterLink, Cantidad, FotoDirective, IconoLupa, PesosPipe, ZoomCursor],
+  imports: [RouterLink, FotoDirective, IconoLupa, PesosPipe, ZoomCursor],
   host: { class: 'tarjeta', '[class.agotada]': '!tarjeta().producto.disponible' },
   template: `
     @let t = tarjeta();
@@ -48,37 +45,14 @@ import { ZoomCursor } from './zoom-cursor.directive';
         </button>
       </div>
     }
-    @if (!p.disponible) {
-      <button type="button" class="btn secundario" (click)="consulta.preparar({ tipo: 'producto', producto: p, opcion: null })">
-        Consultar
-      </button>
-    } @else if (p.opciones.length > 1) {
-      <button type="button" class="btn" [class.secundario]="enCarrito()" (click)="panel.abrir('opciones:' + p.id)">
-        {{ enCarrito() ? enCarrito() + ' en tu carrito' : 'Elegir tamaño' }}
-      </button>
-    } @else if (!enCarrito()) {
-      <button type="button" class="btn" (click)="agregar()">Agregar</button>
-    } @else {
-      <app-cantidad
-        [valor]="enCarrito()"
-        [max]="p.opciones[0].stock"
-        (cambiar)="$event === 1 ? carrito.agregar(p.opciones[0]) : carrito.restar(p.opciones[0])"
-      />
-    }
+    <button type="button" class="btn" [class.secundario]="!p.disponible || consulta.tiene(p.id)" (click)="consulta.consultar(p)">
+      {{ consulta.tiene(p.id) ? 'En tu consulta' : 'Consultar' }}
+    </button>
   `,
 })
 export class TarjetaProducto {
   readonly tarjeta = input.required<Tarjeta>();
 
   protected panel = inject(PanelService);
-  protected carrito = inject(CarritoService);
   protected consulta = inject(ConsultaService);
-  private avisos = inject(AvisosService);
-
-  protected enCarrito = computed(() => this.carrito.cantidadDeProducto(this.tarjeta().producto.id));
-
-  protected agregar(): void {
-    this.carrito.agregar(this.tarjeta().producto.opciones[0]);
-    this.avisos.mostrar('Agregado a tu carrito', { texto: 'Ver carrito', hacer: () => this.panel.abrir('carrito') });
-  }
 }

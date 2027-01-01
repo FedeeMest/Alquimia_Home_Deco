@@ -102,7 +102,7 @@ export class EstadisticasComponent implements OnInit, AfterViewInit, OnDestroy {
   totalAdeudado = 0;
   cantidadDeudores = 0;
 
-  // Interés en el catálogo público (vistas / agregados al carrito / consultas WhatsApp)
+  // Interés en el catálogo público (vistas / consultas por WhatsApp)
   tipoRankingVistos: TipoEvento = 'vista';
   productosVistos: ProductoVisto[] = [];
 

@@ -1,5 +1,5 @@
 import { fotoCloudinary } from './foto';
-import { mensajePedido } from './mensajes';
+import { aConsultado, completar, mensajeBusqueda, mensajeProductos, ORIGINALES } from './mensajes';
 import { agrupar, aTarjeta, categoriasDe, Fila, filtrar, SIN_FILTROS, sinMedida } from './tienda';
 
 const fila = (id: number, nombre: string, precio: number, stock: number, extra: Partial<Fila> = {}): Fila => ({
@@ -58,12 +58,26 @@ describe('catálogo', () => {
     expect(mayor).toEqual([34000, 32000, 26000]);
   });
 
-  it('arma el pedido sin repetir la medida', () => {
-    const [producto] = agrupar(trigo);
-    const texto = mensajePedido([{ producto, opcion: producto.opciones[0], cantidad: 2, recortada: false }], { nombre: 'Ana', nota: '' });
-    expect(texto).toContain('1. *MANTEL ANTIMANCHAS GABARDINA - TRIGO BEIGE - 1,00 X 1,40 MTS* (x2)');
-    expect(texto).toContain('💳 *Tarjeta:* $\u00a064.000');
-    expect(texto).toContain('Nombre: Ana');
+  it('arma la consulta con los textos del local, sin repetir la medida', () => {
+    const [mantel, aroma] = agrupar([...trigo, difusor]);
+    const uno = aConsultado(mantel, mantel.opciones[0], 'https://a.com');
+    const varios = [uno, aConsultado(aroma, aroma.opciones[0], 'https://a.com')];
+    const nombre = '*MANTEL ANTIMANCHAS GABARDINA - TRIGO BEIGE - 1,00 X 1,40 MTS*';
+    const m = completar({ uno: '  ', varios: 'Buenas:\n{productos}\nGracias', link: true });
+
+    expect(mensajeProductos(ORIGINALES, [])).toBe(ORIGINALES.general);
+    expect(mensajeProductos(ORIGINALES, [uno])).toBe(`¡Hola Alquimia! Quería hacer una consulta sobre el producto: ${nombre}`);
+    expect(mensajeProductos(m, varios)).toBe(
+      `Buenas:\n1. ${nombre}\nhttps://a.com/producto/771?opcion=777\n2. *LINEN BALI*\nhttps://a.com/producto/253\nGracias`,
+    );
+    expect(mensajeProductos({ ...ORIGINALES, precio: true }, [uno])).toContain(`${nombre} ($\u00a032.000 con tarjeta, $\u00a031.000 en efectivo)`);
+    expect(mensajeProductos(ORIGINALES, [aConsultado(mantel, mantel.opciones[2], '')])).toContain('¿Va a volver a entrar');
+  });
+
+  it('si borran el lugar del producto, igual lo nombra', () => {
+    const p = { nombre: 'Jarra', agotado: false, precio: '', link: '' };
+    expect(mensajeProductos(completar({ uno: 'Hola' }), [p])).toBe('Hola *Jarra*');
+    expect(mensajeBusqueda(completar({ busqueda: 'Busco {busqueda}, ¿hay?' }), '$& velas')).toBe('Busco $& velas, ¿hay?');
   });
 
   it('pide la foto recortada solo a Cloudinary', () => {

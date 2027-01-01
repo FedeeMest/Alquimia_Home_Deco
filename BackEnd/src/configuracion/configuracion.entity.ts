@@ -1,5 +1,15 @@
 import { Entity, Property, PrimaryKey } from "@mikro-orm/core";
 
+export interface Mensajes {
+    uno: string;
+    varios: string;
+    agotado: string;
+    general: string;
+    busqueda: string;
+    precio: boolean;
+    link: boolean;
+}
+
 @Entity()
 export class Configuracion {
     @PrimaryKey()
@@ -14,4 +24,8 @@ export class Configuracion {
 
     @Property({ type: 'decimal', precision: 5, scale: 2 })
     porcentaje_local!: number;
+
+    // Textos de WhatsApp que armó el local. Vacío: la tienda usa los originales
+    @Property({ type: 'json', columnType: 'text', nullable: true })
+    mensajes?: Mensajes | null;
 }

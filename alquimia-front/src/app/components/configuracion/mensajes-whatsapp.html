@@ -1,0 +1,60 @@
+@let c = caso();
+@let d = datos();
+<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+    <h2 class="text-lg font-bold text-slate-800">Mensajes de WhatsApp</h2>
+    <p class="text-sm text-slate-500 mt-1">Es el texto que ya viene escrito cuando alguien te consulta desde la tienda.</p>
+
+    @if (estado() === 'cargando') {
+        <p class="mt-5 text-sm text-slate-500">Cargando mensajes</p>
+    } @else if (estado() === 'error') {
+        <p class="mt-5 text-sm text-slate-700">No pudimos cargar los mensajes.</p>
+        <button type="button" (click)="cargar()" class="mt-3 min-h-[44px] px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm">Reintentar</button>
+    } @else {
+        <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Qué mensaje querés cambiar">
+            @for (x of casos; track x.id) {
+                <button type="button" (click)="caso.set(x)" [attr.aria-pressed]="x.id === c.id"
+                    class="min-h-[44px] px-4 rounded-xl border text-sm font-semibold transition-colors"
+                    [class]="x.id === c.id ? 'bg-slate-800 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'">{{ x.nombre }}</button>
+            }
+        </div>
+
+        <label for="texto-mensaje" class="block mt-5 text-sm font-bold text-slate-700">{{ c.cuando }}</label>
+        <textarea #campo id="texto-mensaje" rows="4" maxlength="600" [ngModel]="d[c.id]" (ngModelChange)="escribir($event)"
+            class="mt-1.5 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-base focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none"></textarea>
+
+        <div class="flex flex-wrap gap-x-5 gap-y-1">
+            @if (c.dato) {
+                <button type="button" (click)="insertar()" class="min-h-[44px] text-sm font-semibold text-slate-700 underline underline-offset-4">{{ c.boton }}</button>
+            }
+            @if (!esOriginal()) {
+                <button type="button" (click)="volverAlOriginal()" class="min-h-[44px] text-sm font-semibold text-slate-700 underline underline-offset-4">Volver al texto original</button>
+            }
+        </div>
+        <p class="text-sm text-slate-500">
+            @if (c.dato) {
+                Donde dice <b class="font-semibold text-slate-700">{{ c.dato }}</b>, la tienda pone {{ c.id === 'varios' ? 'la lista de productos' : c.id === 'busqueda' ? 'lo que buscaron' : 'el nombre del producto' }}.
+            }
+            Para escribir en negrita, poné la palabra entre *asteriscos*.
+        </p>
+
+        <fieldset class="mt-5">
+            <legend class="text-sm font-bold text-slate-700">Agregar a cada producto</legend>
+            <div class="flex flex-wrap gap-x-6">
+                <label class="flex items-center gap-2.5 min-h-[44px] text-sm font-medium text-slate-700">
+                    <input type="checkbox" class="w-5 h-5 accent-slate-800" [ngModel]="d.precio" (ngModelChange)="cambiar({ precio: $event })"> El precio
+                </label>
+                <label class="flex items-center gap-2.5 min-h-[44px] text-sm font-medium text-slate-700">
+                    <input type="checkbox" class="w-5 h-5 accent-slate-800" [ngModel]="d.link" (ngModelChange)="cambiar({ link: $event })"> El link a la tienda
+                </label>
+            </div>
+        </fieldset>
+
+        <h3 class="mt-4 text-sm font-bold text-slate-700">Así te llega (ejemplo)</h3>
+        <app-texto-whatsapp [texto]="previa()" class="block mt-1.5 px-4 py-3.5 rounded-2xl rounded-tl bg-[#e7f6e4] text-slate-900 text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]" />
+
+        <button type="button" (click)="guardar()" [disabled]="!cambiado() || guardando()"
+            class="mt-5 w-full min-h-[44px] bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-white py-3 rounded-xl font-bold transition">
+            {{ guardando() ? 'Guardando' : 'Guardar mensajes' }}
+        </button>
+    }
+</section>

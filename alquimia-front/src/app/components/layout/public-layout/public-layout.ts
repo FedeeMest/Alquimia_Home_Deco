@@ -1,17 +1,15 @@
 import { Component, computed, inject, OnDestroy } from '@angular/core';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { CarritoService } from '../../../services/carrito.service';
+import { ConsultaService } from '../../../services/consulta.service';
 import { PanelService } from '../../../services/panel.service';
 import { ScrollService } from '../../../services/scroll.service';
 import { TiendaService } from '../../../services/tienda.service';
 import { enlaceWhatsApp } from '../../../utils/contacto';
 import { Avisos } from '../../tienda/avisos';
-import { CarritoPanel } from '../../tienda/carrito-panel';
 import { CategoriasPanel } from '../../tienda/categorias-panel';
+import { ConsultaPanel } from '../../tienda/consulta-panel';
 import { FiltrosPanel } from '../../tienda/filtros-panel';
-import { MensajePanel } from '../../tienda/mensaje-panel';
-import { OpcionesPanel } from '../../tienda/opciones-panel';
 import { Visor } from '../../tienda/visor';
 
 @Component({
@@ -19,21 +17,21 @@ import { Visor } from '../../tienda/visor';
   standalone: true,
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive, CommonModule,
-    Avisos, CarritoPanel, CategoriasPanel, FiltrosPanel, MensajePanel, OpcionesPanel, Visor
+    Avisos, CategoriasPanel, ConsultaPanel, FiltrosPanel, Visor
   ],
   templateUrl: './public-layout.html'
 })
 export class PublicLayoutComponent implements OnDestroy {
-  protected carrito = inject(CarritoService);
+  protected consulta = inject(ConsultaService);
   protected panel = inject(PanelService);
   private tienda = inject(TiendaService);
   private scroll = inject(ScrollService);
   private router = inject(Router);
 
   currentYear = new Date().getFullYear();
-  enlaceWhatsApp = enlaceWhatsApp;
+  protected enlaceGeneral = computed(() => enlaceWhatsApp(this.tienda.mensajes().general));
 
-  /** Producto del panel abierto: "opciones:62" o "visor:62:0" (la foto) */
+  /** Producto del visor abierto: "visor:62:0" (el último número es la foto) */
   protected producto = computed(() => this.tienda.producto(this.panel.parametros()[0] ?? ''));
   protected foto = computed(() => Number(this.panel.parametros()[1]) || 0);
 

@@ -118,7 +118,7 @@
           <p>{{ filtros.filtros().q ? 'Probá con otra palabra o preguntanos si lo conseguimos.' : 'Probá con otros filtros.' }}</p>
           <div>
             <a class="btn" routerLink="/catalogo" (click)="verTodo()">Ver todo el catálogo</a>
-            <button type="button" class="btn secundario" (click)="consulta.preparar({ tipo: 'busqueda' })">Preguntar por WhatsApp</button>
+            <button type="button" class="btn secundario" (click)="consulta.porBusqueda()">Preguntar por WhatsApp</button>
           </div>
         </div>
       } @else if (r.tarjetas.length > filtros.cuantos()) {

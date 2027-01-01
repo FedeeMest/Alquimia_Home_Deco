@@ -4,7 +4,7 @@ import { Location } from '@angular/common';
 import { filter } from 'rxjs';
 
 /**
- * Paneles que se abren sobre la página (carrito, filtros, visor...). Viven en la dirección como ?panel=...
+ * Paneles que se abren sobre la página (consulta, filtros, visor...). Viven en la dirección como ?panel=...
  * para que el botón "atrás" del celular los cierre en lugar de sacar a la persona de la tienda.
  */
 @Injectable({ providedIn: 'root' })
@@ -12,7 +12,7 @@ export class PanelService {
   private router = inject(Router);
   private location = inject(Location);
 
-  /** Por ejemplo "carrito" o "visor:62:0" */
+  /** Por ejemplo "consulta" o "visor:62:0" */
   readonly abierto = signal('');
   readonly tipo = computed(() => this.abierto().split(':')[0]);
   readonly parametros = computed(() => this.abierto().split(':').slice(1));

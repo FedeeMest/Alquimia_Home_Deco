@@ -1,25 +1,66 @@
 import { normalizarTexto } from './busqueda';
 import { pesos } from './precio';
-import { Opcion, Producto } from './tienda';
+import { aTarjeta, Opcion, Producto } from './tienda';
 
-export interface LineaCarrito {
-  producto: Producto;
-  opcion: Opcion;
-  cantidad: number;
-  /** Había más en el carrito que en stock */
-  recortada: boolean;
+/** Textos de WhatsApp. Se cambian desde Configuración. Los asteriscos marcan negrita. */
+export interface Mensajes {
+  /** Consulta por un solo producto. {producto} se reemplaza por su nombre */
+  uno: string;
+  /** Consulta por varios. {productos} se reemplaza por la lista */
+  varios: string;
+  agotado: string;
+  general: string;
+  /** Buscó algo y no lo encontró. {busqueda} es lo que escribió */
+  busqueda: string;
+  /** Sumar el precio y el link de cada producto */
+  precio: boolean;
+  link: boolean;
 }
 
-export interface DatosPedido {
+export type Texto = 'uno' | 'varios' | 'agotado' | 'general' | 'busqueda';
+
+export const ORIGINALES: Mensajes = {
+  uno: '¡Hola Alquimia! Quería hacer una consulta sobre el producto: {producto}',
+  varios: '¡Hola Alquimia! Quería hacer una consulta sobre estos productos:\n\n{productos}',
+  agotado: '¡Hola Alquimia! ¿Va a volver a entrar este producto?: {producto}',
+  general: '¡Hola Alquimia! Quería hacer una consulta.',
+  busqueda: '¡Hola Alquimia! Estoy buscando “{busqueda}” y no lo encontré en el catálogo. ¿Lo tienen?',
+  precio: false,
+  link: false,
+};
+
+/** Un texto que falta o quedó vacío usa el original */
+export function completar(m: Partial<Mensajes> | null | undefined): Mensajes {
+  const textos = (['uno', 'varios', 'agotado', 'general', 'busqueda'] as const).map((t) => [t, m?.[t]?.trim() || ORIGINALES[t]]);
+  return { ...Object.fromEntries(textos), precio: !!m?.precio, link: !!m?.link } as Mensajes;
+}
+
+/** Lo que hace falta de un producto para nombrarlo en un mensaje */
+export interface Consultado {
   nombre: string;
-  nota: string;
+  agotado: boolean;
+  precio: string;
+  link: string;
 }
 
-/** Textos que se mandan por WhatsApp. Los asteriscos marcan negrita. */
-export const mensajeGeneral = (): string => '¡Hola Alquimia! Quería hacer una consulta.';
+/** Si al texto le borraron el lugar del dato, el dato va al final: nunca se pierde */
+function poner(texto: string, lugar: string, valor: string, separador = ' '): string {
+  return texto.includes(lugar) ? texto.split(lugar).join(valor) : `${texto}${separador}${valor}`;
+}
 
-export const mensajeBusqueda = (q: string): string =>
-  `¡Hola Alquimia! Estoy buscando “${q || 'un producto'}” y no lo encontré en el catálogo. ¿Lo tienen?`;
+export const mensajeBusqueda = (m: Mensajes, q: string): string => poner(m.busqueda, '{busqueda}', q.trim() || 'un producto');
+
+export function mensajeProductos(m: Mensajes, productos: Consultado[]): string {
+  const nombrar = (p: Consultado) => `*${p.nombre}*${m.precio ? ` (${p.precio})` : ''}`;
+  if (!productos.length) return m.general;
+  if (productos.length === 1) {
+    const [p] = productos;
+    // El link va en su propio renglón: pegado a un punto o a un signo de pregunta podría no abrir
+    return poner(p.agotado ? m.agotado : m.uno, '{producto}', nombrar(p)) + (m.link ? `\n\n${p.link}` : '');
+  }
+  const lista = productos.map((p, i) => `${i + 1}. ${nombrar(p)}${p.agotado ? ' (sin stock)' : ''}${m.link ? `\n${p.link}` : ''}`);
+  return poner(m.varios, '{productos}', lista.join('\n'), '\n\n');
+}
 
 /** El nombre cargado casi siempre ya trae la medida: solo se agrega si falta */
 function nombreCompleto({ fila }: Opcion): string {
@@ -28,35 +69,14 @@ function nombreCompleto({ fila }: Opcion): string {
   return !tamano || normalizarTexto(nombre).includes(normalizarTexto(tamano)) ? nombre : `${nombre} - ${tamano}`;
 }
 
-export function mensajeProducto(p: Producto, o: Opcion | null): string {
-  const nombre = o ? nombreCompleto(o) : p.nombre;
-  const agotado = o ? !o.stock : !p.disponible;
-  return agotado
-    ? `¡Hola Alquimia! ¿Va a volver a entrar este producto?: *${nombre}*`
-    : `¡Hola Alquimia! Quería hacer una consulta sobre el producto: *${nombre}*`;
-}
-
-export const totales = (lineas: LineaCarrito[]): { tarjeta: number; efectivo: number } => ({
-  tarjeta: lineas.reduce((s, l) => s + l.opcion.precio * l.cantidad, 0),
-  efectivo: lineas.reduce((s, l) => s + l.opcion.efectivo * l.cantidad, 0),
-});
-
-export function mensajePedido(lineas: LineaCarrito[], d: DatosPedido): string {
-  const total = totales(lineas);
-  return [
-    '¡Hola Alquimia! Estoy interesado en estos productos:',
-    '',
-    ...lineas.flatMap((l, i) => [
-      `${i + 1}. *${nombreCompleto(l.opcion)}* (x${l.cantidad})`,
-      `   💳 Tarjeta: ${pesos(l.opcion.precio * l.cantidad)}`,
-      `   💵 Efectivo: ${pesos(l.opcion.efectivo * l.cantidad)}`,
-      '',
-    ]),
-    '*TOTAL*',
-    `💳 *Tarjeta:* ${pesos(total.tarjeta)}`,
-    `💵 *Efectivo/Transferencia:* ${pesos(total.efectivo)}`,
-    ...(d.nombre.trim() || d.nota.trim() ? [''] : []),
-    ...(d.nombre.trim() ? [`Nombre: ${d.nombre.trim()}`] : []),
-    ...(d.nota.trim() ? [`Aclaración: ${d.nota.trim()}`] : []),
-  ].join('\n');
+export function aConsultado(p: Producto, o: Opcion | null, origen: string): Consultado {
+  const t = aTarjeta(p)!;
+  const { precio, efectivo } = o ?? t;
+  const desde = !o && t.desde ? 'desde ' : '';
+  return {
+    nombre: o ? nombreCompleto(o) : p.nombre,
+    agotado: o ? !o.stock : !p.disponible,
+    precio: `${desde}${pesos(precio)} con tarjeta${efectivo < precio ? `, ${desde}${pesos(efectivo)} en efectivo` : ''}`,
+    link: `${origen}/producto/${p.id}${o && p.opciones.length > 1 ? `?opcion=${o.id}` : ''}`,
+  };
 }

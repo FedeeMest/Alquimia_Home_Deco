@@ -53,7 +53,7 @@ export class CatalogoPublicoComponent {
     const title = inject(Title);
     const meta = inject(Meta);
     const descripcion =
-      'Explorá nuestro catálogo de fragancias, textiles y decoración. Armá tu carrito y hacé tu pedido fácilmente.';
+      'Explorá nuestro catálogo de fragancias, textiles y decoración. Consultanos por WhatsApp lo que te guste.';
     effect(() => {
       const titulo = `${this.titulo()} | Alquimia Home Deco`;
       title.setTitle(titulo);

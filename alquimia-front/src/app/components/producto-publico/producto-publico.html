@@ -79,33 +79,14 @@
           <p class="rotulo">Tamaño: {{ medida }}</p>
         }
 
-        @if (o && o.stock) {
-          @if (libre() > 0) {
-            <span class="rotulo">Cantidad</span>
-            <div class="fila-cantidad">
-              <app-cantidad class="chica" [valor]="cantidad()" [min]="1" [max]="libre()" (cambiar)="cantidad.set(cantidad() + $event)" />
-              @if (o.stock <= 3) {
-                <span class="quedan">{{ o.stock === 1 ? 'Queda 1' : 'Quedan ' + o.stock }}</span>
-              }
-            </div>
-          } @else {
-            <p class="rotulo">Ya tenés en tu carrito todo lo que queda.</p>
-          }
-        } @else if (o || !p.disponible) {
+        @if (o ? !o.stock : !p.disponible) {
           <p class="rotulo sin-stock">Sin stock por ahora</p>
+        } @else if (o && o.stock <= 3) {
+          <p class="rotulo quedan">{{ o.stock === 1 ? 'Queda 1' : 'Quedan ' + o.stock }}</p>
         }
 
         <div class="comprar">
-          @if (!o && p.disponible) {
-            <button type="button" class="btn" (click)="panel.abrir('opciones:' + p.id)">Elegir tamaño</button>
-          } @else if (libre() > 0) {
-            <button type="button" class="btn" (click)="agregar()">Agregar{{ cantidad() > 1 ? ' ' + cantidad() : '' }}</button>
-          } @else {
-            <button type="button" class="btn" [disabled]="!carrito.cantidad()" (click)="panel.abrir('carrito')">Ver mi carrito</button>
-          }
-          <button type="button" class="btn secundario" (click)="consulta.preparar({ tipo: 'producto', producto: p, opcion: o })">
-            Consultar
-          </button>
+          <button type="button" class="btn whatsapp" (click)="consulta.consultar(p, o)">Consultar por WhatsApp</button>
         </div>
 
         @if (descripcion(); as d) {

@@ -25,6 +25,6 @@ body {
 }
 
 @media (max-width: 767px) {
-    /* Catálogo: espacio para la barra inferior de Filtros/Carrito */
+    /* Catálogo: espacio para la barra inferior de Filtros/Consulta */
     body.con-barra-inferior { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }

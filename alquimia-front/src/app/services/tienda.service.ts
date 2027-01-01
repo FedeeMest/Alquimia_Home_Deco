@@ -1,15 +1,19 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { completar, Mensajes } from '../utils/mensajes';
 import { agrupar, categoriasDe, Fila, Opcion, Producto, rangosDePrecio } from '../utils/tienda';
+import { ConfiguracionService } from './configuracion.service';
 import { ProductoService } from './producto.service';
 
-/** Catálogo público. Se pide una vez y lo usan el inicio, el catálogo, la ficha y el carrito. */
+/** Catálogo público. Se pide una vez y lo usan el inicio, el catálogo, la ficha y la consulta. */
 @Injectable({ providedIn: 'root' })
 export class TiendaService {
   private api = inject(ProductoService);
+  private configuracion = inject(ConfiguracionService);
 
   readonly estado = signal<'cargando' | 'listo' | 'error'>('cargando');
   readonly productos = signal<Producto[]>([]);
+  readonly mensajes = signal<Mensajes>(completar(null));
   readonly categorias = computed(() => categoriasDe(this.productos()));
   readonly rangos = computed(() => rangosDePrecio(this.productos()));
 
@@ -20,6 +24,8 @@ export class TiendaService {
   });
 
   async cargar(): Promise<void> {
+    // Si falla quedan los textos originales: nunca frena al catálogo
+    this.configuracion.obtenerMensajes().subscribe({ next: (m) => this.mensajes.set(completar(m)), error: () => undefined });
     if (this.estado() === 'error') this.estado.set('cargando');
     try {
       const res = (await firstValueFrom(this.api.getPublicCatalog())) as Fila[] | { data: Fila[] };

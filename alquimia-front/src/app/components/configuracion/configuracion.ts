@@ -5,6 +5,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { ConfiguracionService } from '../../services/configuracion.service';
 import { NotificationService } from '../../services/notification.service';
 import { ProductoService } from '../../services/producto.service';
+import { MensajesWhatsapp } from './mensajes-whatsapp';
 import { ConfirmService } from '../../services/confirm.service';
 
 interface Simulacion {
@@ -18,7 +19,7 @@ interface Simulacion {
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MensajesWhatsapp],
   templateUrl: './configuracion.html'
 })
 export class ConfiguracionComponent implements OnInit {

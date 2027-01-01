@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.prod';
 
-export type TipoEvento = 'vista' | 'carrito' | 'whatsapp';
+export type TipoEvento = 'vista' | 'whatsapp';
 
 @Injectable({ providedIn: 'root' })
 export class EventoService {

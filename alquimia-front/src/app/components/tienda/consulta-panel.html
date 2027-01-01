@@ -1,0 +1,55 @@
+<app-modal titulo="Tu consulta" (cerrar)="panel.cerrar()">
+  <div class="modal-cuerpo">
+    @if (consulta.ultimoQuitado(); as nombre) {
+      <div class="nota">
+        <span>Quitaste {{ nombre }}</span>
+        <button type="button" class="enlace" (click)="consulta.deshacer()">Deshacer</button>
+      </div>
+    }
+
+    @for (l of consulta.lineas(); track l.clave) {
+      @let t = precio(l);
+      <div class="linea">
+        <div class="foto">
+          @if (l.opcion?.foto || l.producto.fotos[0]; as f) {
+            <img [appFoto]="f" [ancho]="160" alt="" />
+          }
+        </div>
+        <div>
+          <div class="linea-titulo">
+            <a [href]="ruta(l)" (click)="$event.preventDefault(); panel.salirA(ruta(l))">{{ l.producto.nombre }}</a>
+            <button type="button" class="btn-icono" [attr.aria-label]="'Quitar ' + l.producto.nombre" (click)="consulta.quitar(l)">
+              <svg width="18" height="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="m3 3 12 12M15 3 3 15" />
+              </svg>
+            </button>
+          </div>
+          <small>
+            {{ !l.opcion && l.producto.opciones.length > 1 ? 'Desde ' : '' }}{{ t.precio | pesos }} con tarjeta
+            @if (t.efectivo < t.precio) {
+              <br />{{ t.efectivo | pesos }} en efectivo
+            }
+          </small>
+          @if (l.producto.opciones.length > 1) {
+            <select class="entrada" [attr.aria-label]="'Tamaño de ' + l.producto.nombre" (change)="elegir(l, $event)">
+              <option value="" [selected]="!l.opcion">Todos los tamaños</option>
+              @for (o of l.producto.opciones; track o.id) {
+                <option [value]="o.id" [selected]="o.id === l.opcion?.id">{{ o.nombre }}{{ o.stock ? '' : ' (sin stock)' }}</option>
+              }
+            </select>
+          }
+        </div>
+      </div>
+    }
+
+    @if (consulta.lineas().length) {
+      <button type="button" class="btn secundario ancho otro" (click)="sumarOtro()">¿Consultar por algo más?</button>
+      <span class="rotulo">Tu mensaje</span>
+    }
+    <app-texto-whatsapp class="mensaje" [texto]="consulta.mensaje()" />
+  </div>
+  <div class="modal-pie dos">
+    <button type="button" class="btn secundario" (click)="copiar()">{{ copiado() || 'Copiar mensaje' }}</button>
+    <a class="btn whatsapp" target="_blank" rel="noopener" [href]="consulta.enlace()" (click)="consulta.registrarEnvio()">Abrir WhatsApp</a>
+  </div>
+</app-modal>

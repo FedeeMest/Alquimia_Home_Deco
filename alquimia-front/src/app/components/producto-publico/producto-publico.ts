@@ -15,8 +15,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AvisosService } from '../../services/avisos.service';
-import { CarritoService } from '../../services/carrito.service';
 import { ConsultaService } from '../../services/consulta.service';
 import { EventoService } from '../../services/evento.service';
 import { PanelService } from '../../services/panel.service';
@@ -24,7 +22,6 @@ import { TiendaService } from '../../services/tienda.service';
 import { fotoCloudinary } from '../../utils/foto';
 import { aTarjeta, Opcion } from '../../utils/tienda';
 import { ActivaALaVista } from '../tienda/activa-a-la-vista.directive';
-import { Cantidad } from '../tienda/cantidad';
 import { FotoDirective } from '../tienda/foto.directive';
 import { IconoLupa } from '../tienda/icono-lupa';
 import { PesosPipe } from '../tienda/pesos.pipe';
@@ -42,16 +39,14 @@ interface Lupa {
 /** Ficha de un producto: /producto/62, o /producto/62?opcion=70 con un tamaño ya elegido */
 @Component({
   selector: 'app-producto-publico',
-  imports: [RouterLink, ActivaALaVista, Cantidad, FotoDirective, IconoLupa, PesosPipe, TarjetaProducto],
+  imports: [RouterLink, ActivaALaVista, FotoDirective, IconoLupa, PesosPipe, TarjetaProducto],
   templateUrl: './producto-publico.html',
   host: { class: 'tienda pagina' },
 })
 export class ProductoPublicoComponent implements OnDestroy {
   protected tienda = inject(TiendaService);
-  protected carrito = inject(CarritoService);
   protected panel = inject(PanelService);
   protected consulta = inject(ConsultaService);
-  private avisos = inject(AvisosService);
   private injector = inject(Injector);
   private ruta = inject(ActivatedRoute);
 
@@ -68,7 +63,6 @@ export class ProductoPublicoComponent implements OnDestroy {
     const o = this.producto()?.opciones ?? [];
     return o.length === 1 ? o[0] : (o.find((x) => x.id === this.opcionUrl()) ?? null);
   });
-  protected cantidad = linkedSignal({ source: this.opcion, computation: () => 1 });
   protected foto = linkedSignal({ source: this.producto, computation: () => 0 });
   protected lupa = signal<Lupa | null>(null);
   protected copiado = signal('');
@@ -76,11 +70,6 @@ export class ProductoPublicoComponent implements OnDestroy {
   /** Lo elegido o, si todavía no eligió, el tamaño más barato */
   protected precio = computed(() => this.opcion() ?? aTarjeta(this.producto()!)!);
   protected descripcion = computed(() => this.opcion()?.descripcion || this.producto()?.descripcion);
-  /** Lo que todavía se puede sumar del tamaño elegido */
-  protected libre = computed(() => {
-    const o = this.opcion();
-    return o ? o.stock - this.carrito.cantidadDe(o.id) : 0;
-  });
   protected relacionados = computed(() => {
     const p = this.producto();
     const otros = this.tienda.productos().filter((x) => x.categoriaSlug === p?.categoriaSlug && (x.disponible || x === p));
@@ -99,7 +88,7 @@ export class ProductoPublicoComponent implements OnDestroy {
       const p = this.producto();
       if (!p) return;
       const titulo = `${p.nombre} | Alquimia Home Deco`;
-      const descripcion = p.descripcion || `${p.nombre} en Alquimia Home Deco. Consultá y hacé tu pedido por WhatsApp.`;
+      const descripcion = p.descripcion || `${p.nombre} en Alquimia Home Deco. Consultanos por WhatsApp.`;
       title.setTitle(titulo);
       meta.updateTag({ name: 'description', content: descripcion });
       meta.updateTag({ property: 'og:title', content: titulo });
@@ -124,18 +113,6 @@ export class ProductoPublicoComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     document.body.classList.remove('con-comprar');
-  }
-
-  protected agregar(): void {
-    const o = this.opcion();
-    if (!o) return;
-    const n = this.cantidad();
-    this.carrito.agregar(o, n);
-    this.cantidad.set(1);
-    this.avisos.mostrar(n > 1 ? `Agregaste ${n} a tu carrito` : 'Agregado a tu carrito', {
-      texto: 'Ver carrito',
-      hacer: () => this.panel.abrir('carrito'),
-    });
   }
 
   protected alDeslizar(): void {

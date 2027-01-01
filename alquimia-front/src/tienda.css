@@ -1,5 +1,5 @@
 /*
-  Tienda pública: catálogo, ficha, carrito y visor de fotos.
+  Tienda pública: catálogo, ficha, consulta y visor de fotos.
   Todo va dentro de .tienda para no afectar al panel ni a las pantallas que usan solo Tailwind.
 */
 .tienda {
@@ -412,37 +412,6 @@ html:has(.tienda dialog[open]) {
   min-height: 46px;
   font-size: 15px;
 }
-.tienda .cantidad {
-  display: grid;
-  grid-template-columns: 46px 1fr 46px;
-  align-items: center;
-  text-align: center;
-  border: 1.5px solid var(--principal-texto);
-  border-radius: 10px;
-  height: 47px;
-  margin-top: auto;
-  font-weight: 700;
-  overflow: hidden;
-}
-.tienda .cantidad button {
-  height: 100%;
-  border: 0;
-  background: var(--tinte);
-  color: var(--principal-texto);
-  font-size: 22px;
-  font-weight: 600;
-  outline-offset: -4px;
-}
-.tienda .cantidad button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.tienda .cantidad.chica {
-  width: 138px;
-  height: 47px;
-  margin: 0;
-  grid-template-columns: 44px 1fr 44px;
-}
 .tienda .ver-mas {
   text-align: center;
   padding-block: 32px;
@@ -623,7 +592,6 @@ html:has(.tienda dialog[open]) {
     margin-inline: -16px;
     padding: 10px 16px;
     border-top: 1px solid var(--linea);
-    grid-template-columns: 1fr 1fr;
     z-index: 5;
   }
   .tienda .comprar .btn {
@@ -831,11 +799,21 @@ html:has(.tienda dialog[open]) {
   font-weight: 600;
   text-decoration: none;
 }
-.tienda .linea .linea-pie {
+.tienda .linea-titulo {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 4px;
+}
+.tienda .linea-titulo .btn-icono {
+  flex: none;
+  margin: -12px -12px -8px 0;
+}
+.tienda .linea .entrada {
   margin-top: 8px;
+}
+.tienda .btn.otro {
+  margin-top: 14px;
 }
 .tienda .linea small {
   color: var(--suave);
@@ -871,6 +849,7 @@ html:has(.tienda dialog[open]) {
   box-shadow: inset 0 0 0 1px var(--principal-texto);
 }
 .tienda .mensaje {
+  display: block;
   background: #e7f6e4;
   border-radius: 4px 14px 14px;
   padding: 14px 16px;
@@ -881,19 +860,6 @@ html:has(.tienda dialog[open]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-.tienda .opcion-elegida {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 3px 3px 3px 14px;
-  border: 1.5px solid var(--principal-texto);
-  border-radius: 12px;
-}
-.tienda .opcion-elegida small {
-  color: var(--suave);
 }
 
 .tienda input.entrada,
@@ -1118,11 +1084,6 @@ main:has(.tienda.pagina) + footer {
 .tienda .volver {
   margin-top: 8px;
 }
-.tienda .fila-cantidad {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
 .tienda .quedan,
 .tienda .sin-stock {
   color: var(--error);
@@ -1137,40 +1098,11 @@ main:has(.tienda.pagina) + footer {
   font-size: clamp(20px, 2.4vw, 26px);
   margin-bottom: 16px;
 }
-.tienda .precios {
-  text-align: right;
-}
-.tienda .precios small {
-  display: block;
-  color: var(--exito);
-  font-size: 13px;
-  font-weight: 600;
-}
-.tienda .total {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-weight: 600;
-}
-.tienda .total b {
-  font-size: 22px;
-}
-.tienda .total.efectivo {
-  margin: 2px 0 12px;
-}
-.tienda .total.efectivo b {
-  font-size: 19px;
-}
 .tienda .rotulo.primero {
   margin-top: 0;
 }
 .tienda .rangos {
   margin-bottom: 12px;
-}
-.tienda .linea.suelta {
-  border: 0;
-  padding-block: 0 16px;
 }
 .tienda .lista-categorias {
   display: grid;

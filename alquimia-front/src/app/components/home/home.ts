@@ -6,6 +6,8 @@ import { TiendaService } from '../../services/tienda.service';
 import { aTarjeta } from '../../utils/tienda';
 import { FotoDirective } from '../tienda/foto.directive';
 
+import { TIENDA } from '../../utils/contacto';
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -36,8 +38,8 @@ export class HomeComponent implements OnInit {
     this.meta.updateTag({ property: 'og:description', content: 'Encontrá fragancias y textiles que llenan tu hogar de calidez, armonía y estilo. Entregas programadas en Rosario y Funes.' });
     
     // URL de Vercel aplicada acá:
-    this.meta.updateTag({ property: 'og:image', content: 'https://alquimia-home-deco.vercel.app/assets/images/hero_house.jpg' });
-    this.meta.updateTag({ property: 'og:url', content: 'https://alquimia-home-deco.vercel.app/' });
+    this.meta.updateTag({ property: 'og:image', content: `${TIENDA}/assets/images/hero_house.jpg` });
+    this.meta.updateTag({ property: 'og:url', content: `${TIENDA}/` });
     
     this.meta.updateTag({ property: 'twitter:card', content: 'summary_large_image' });
   }

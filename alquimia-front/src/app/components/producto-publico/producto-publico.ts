@@ -19,6 +19,7 @@ import { ConsultaService } from '../../services/consulta.service';
 import { EventoService } from '../../services/evento.service';
 import { PanelService } from '../../services/panel.service';
 import { TiendaService } from '../../services/tienda.service';
+import { TIENDA } from '../../utils/contacto';
 import { fotoCloudinary } from '../../utils/foto';
 import { aTarjeta, Opcion } from '../../utils/tienda';
 import { ActivaALaVista } from '../tienda/activa-a-la-vista.directive';
@@ -94,7 +95,7 @@ export class ProductoPublicoComponent implements OnDestroy {
       meta.updateTag({ property: 'og:title', content: titulo });
       meta.updateTag({ property: 'og:description', content: descripcion });
       if (p.fotos[0]) meta.updateTag({ property: 'og:image', content: fotoCloudinary(p.fotos[0], 1200) });
-      meta.updateTag({ property: 'og:url', content: `https://alquimia-home-deco.vercel.app/producto/${p.id}` });
+      meta.updateTag({ property: 'og:url', content: `${TIENDA}/producto/${p.id}` });
     });
 
     const id = computed(() => this.producto()?.id);

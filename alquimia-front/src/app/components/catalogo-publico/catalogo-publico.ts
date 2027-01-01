@@ -5,6 +5,7 @@ import { ConsultaService } from '../../services/consulta.service';
 import { FiltrosService } from '../../services/filtros.service';
 import { PanelService } from '../../services/panel.service';
 import { TiendaService } from '../../services/tienda.service';
+import { TIENDA } from '../../utils/contacto';
 import { pesos } from '../../utils/precio';
 import { Filtros, SIN_FILTROS } from '../../utils/tienda';
 import { TarjetaProducto } from '../tienda/tarjeta-producto';
@@ -53,8 +54,8 @@ export class CatalogoPublicoComponent {
       meta.updateTag({ name: 'description', content: descripcion });
       meta.updateTag({ property: 'og:title', content: titulo });
       meta.updateTag({ property: 'og:description', content: descripcion });
-      meta.updateTag({ property: 'og:image', content: 'https://alquimia-home-deco.vercel.app/assets/images/hero_house.jpg' });
-      meta.updateTag({ property: 'og:url', content: 'https://alquimia-home-deco.vercel.app/catalogo' });
+      meta.updateTag({ property: 'og:image', content: `${TIENDA}/assets/images/hero_house.jpg` });
+      meta.updateTag({ property: 'og:url', content: `${TIENDA}/catalogo` });
     });
 
     // Deja a la vista la pestaña de la categoría actual

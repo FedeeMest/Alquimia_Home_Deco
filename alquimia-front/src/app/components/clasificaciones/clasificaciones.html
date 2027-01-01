@@ -1,0 +1,82 @@
+<div class="container mx-auto max-w-2xl p-0 md:p-4 md:mt-4 space-y-5 animate-fade-in-up">
+
+    <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">Categorías y proveedores</h1>
+        <p class="text-slate-500 font-medium mt-1">Son las opciones que aparecen al cargar un producto. Las categorías también se ven en la tienda.</p>
+    </div>
+
+    <nav class="grid grid-cols-2 gap-1 bg-white rounded-2xl border border-slate-200 shadow-sm p-1">
+        @for (p of pestanas; track p.tipo) {
+            <a routerLink="." [queryParams]="{ ver: p.tipo }" replaceUrl [attr.aria-current]="tipo() === p.tipo ? 'page' : null"
+               class="min-h-[44px] flex items-center justify-center rounded-xl font-bold text-sm transition-colors"
+               [class]="tipo() === p.tipo ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-50'">{{ p.nombre }}</a>
+        }
+    </nav>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+        <form (ngSubmit)="agregar()">
+            <label for="nuevo" class="block text-sm font-bold text-slate-700 mb-1">{{ textos().nueva }}</label>
+            <div class="flex gap-2">
+                <input id="nuevo" name="nuevo" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" [(ngModel)]="nuevo"
+                    class="min-w-0 flex-1 px-3 min-h-[44px] border border-slate-300 rounded-xl text-slate-800 focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                <button class="min-h-[44px] px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition disabled:opacity-50"
+                    [disabled]="ocupado() || !nuevo().trim()">Agregar</button>
+            </div>
+        </form>
+
+        @switch (estado()) {
+            @case ('cargando') { <p class="py-10 text-center text-sm text-slate-500">Cargando...</p> }
+            @case ('error') {
+                <div class="py-10 text-center">
+                    <p class="text-sm text-slate-600 mb-3">No pudimos cargar la lista.</p>
+                    <button type="button" (click)="cargar(true)" class="min-h-[44px] px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm">Reintentar</button>
+                </div>
+            }
+            @default {
+                <ul class="mt-5 divide-y divide-slate-100 border-t border-slate-100">
+                    @for (c of lista(); track c.id) {
+                        <li class="py-2.5">
+                            @if (abierta()?.id === c.id && abierta()?.modo === 'editar') {
+                                <form (ngSubmit)="guardar(c)" class="flex flex-wrap gap-2">
+                                    <input name="nombre" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" [attr.aria-label]="'Nuevo nombre de ' + c.nombre"
+                                        [(ngModel)]="nombre" (keydown.escape)="abierta.set(null)" autofocus
+                                        class="min-w-0 flex-1 basis-52 px-3 min-h-[44px] border border-slate-300 rounded-xl text-slate-800 focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                                    <button [disabled]="ocupado() || !nombre().trim()" class="min-h-[44px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm disabled:opacity-50">Guardar</button>
+                                    <button type="button" (click)="abierta.set(null)" class="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm">Cancelar</button>
+                                </form>
+                            } @else {
+                                <div class="flex items-center gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-bold text-slate-800 break-words">{{ c.nombre }}</div>
+                                        <div class="text-xs text-slate-500">{{ c.productos ? plural(c.productos) : 'Sin productos' }}</div>
+                                    </div>
+                                    <button type="button" (click)="editar(c)" [attr.aria-label]="'Editar ' + c.nombre" class="min-h-[44px] px-3 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold text-sm">Editar</button>
+                                    <button type="button" (click)="eliminar(c)" [attr.aria-label]="'Eliminar ' + c.nombre" class="min-h-[44px] px-3 rounded-xl text-red-600 hover:bg-red-50 font-semibold text-sm">Eliminar</button>
+                                </div>
+                            }
+
+                            @if (abierta()?.id === c.id && abierta()?.modo === 'eliminar') {
+                                <div class="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                    <label [for]="'destino-' + c.id" class="block text-sm font-semibold text-slate-800 mb-2">
+                                        {{ c.productos === 1 ? 'Hay 1 producto' : 'Hay ' + c.productos + ' productos' }} con {{ textos().una }} {{ c.nombre }}. ¿A cuál {{ c.productos === 1 ? 'lo pasás' : 'los pasás' }}?
+                                    </label>
+                                    <select [id]="'destino-' + c.id" [ngModel]="destino()" (ngModelChange)="destino.set($event)"
+                                        class="w-full px-3 min-h-[44px] bg-white border border-slate-300 rounded-xl text-slate-800 focus:ring-2 focus:ring-slate-300 outline-none">
+                                        <option [ngValue]="null" disabled>Elegí {{ textos().otra }}</option>
+                                        @for (d of lista(); track d.id) { @if (d.id !== c.id) { <option [ngValue]="d.id">{{ d.nombre }}</option> } }
+                                    </select>
+                                    <div class="mt-3 flex flex-wrap gap-2">
+                                        <button type="button" (click)="pasarYEliminar(c)" [disabled]="ocupado() || !destino()" class="min-h-[44px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm disabled:opacity-50">Pasar y eliminar</button>
+                                        <button type="button" (click)="abierta.set(null)" class="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm">Cancelar</button>
+                                    </div>
+                                </div>
+                            }
+                        </li>
+                    } @empty {
+                        <li class="py-10 text-center text-sm text-slate-500">{{ textos().ninguna }}</li>
+                    }
+                </ul>
+            }
+        }
+    </section>
+</div>

@@ -22,6 +22,7 @@ const TITULOS: [RegExp, string][] = [
   [/^\/admin\/ventas\/./, 'Detalle de Venta'],
   [/^\/admin\/ventas/, 'Ventas'],
   [/^\/admin\/control-stock/, 'Auditoría de Stock'],
+  [/^\/admin\/clasificaciones/, 'Categorías y proveedores'],
   [/^\/admin\/configuracion/, 'Configuración'],
   [/^\/admin\/estadisticas/, 'Estadísticas'],
 ];

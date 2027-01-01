@@ -17,6 +17,7 @@ import { completarCostos, crearColumnasCosto } from './reportes/costos.migracion
 import { powerbiRouter } from './reportes/powerbi.routes.js';
 import { crearVistas } from './reportes/vistas.js';
 import { eventoRouter } from './evento/evento.routes.js';
+import { clasificacionRouter } from './clasificacion/clasificacion.routes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -68,6 +69,7 @@ app.use('/api/configuracion',configuracionRouter); // Rutas de configuración pr
 app.use('/api/cierre_caja',cierreRouter); // Rutas de cierre de caja protegidas por authMiddleware dentro de cierre.routes.ts
 app.use('/api/clientes', clienteRouter);
 app.use('/api/eventos', eventoRouter);
+app.use('/api/clasificaciones', clasificacionRouter); // Categorías y proveedores
 app.use('/api/powerbi', powerbiRouter); // Solo lectura, con su propia clave (POWERBI_CLAVE)
 
 // Ruta Base (Health Check)

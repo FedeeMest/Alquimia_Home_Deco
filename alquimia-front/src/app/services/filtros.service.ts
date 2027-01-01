@@ -17,9 +17,11 @@ export class FiltrosService {
   readonly categoria = signal('');
   readonly cuantos = signal(POR_PAGINA);
 
-  readonly resultado = computed(() =>
-    filtrar(this.tienda.productos(), this.categoria(), this.filtros()),
-  );
+  readonly resultado = computed(() => {
+    // Un link con una categoría que cambió de nombre muestra todo el catálogo, no una página vacía
+    const existe = this.tienda.categorias().some((c) => c.slug === this.categoria());
+    return filtrar(this.tienda.productos(), existe ? this.categoria() : '', this.filtros());
+  });
   readonly visibles = computed(() => this.resultado().tarjetas.slice(0, this.cuantos()));
   readonly activos = computed(() => {
     const f = this.filtros();

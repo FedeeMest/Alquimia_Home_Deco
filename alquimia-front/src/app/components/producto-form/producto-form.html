@@ -32,39 +32,25 @@
               <p class="text-[10px] text-slate-400 mt-1 ml-1 font-medium">Ref. original del fabricante</p>
           </div>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
-            <div class="relative">
-              <select 
-                formControlName="categoria"
-                class="w-full bg-white border border-gray-300 rounded-lg px-4 py-2 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
-                <option value="" disabled selected>Selecciona una categoría...</option>
-                <option *ngFor="let cat of categorias" [value]="cat">
-                  {{ cat }}
-                </option>
-              </select>
-              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
-                </svg>
-              </div>
+          <div *ngFor="let l of listas">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label [for]="l.campo" class="block text-sm font-semibold text-slate-700">{{ l.titulo }}</label>
+              <button *ngIf="agregandoEn !== l.campo" type="button" (click)="abrirNuevo(l.campo)" class="text-xs font-semibold text-emerald-700 hover:underline px-1 py-2 -my-2">+ {{ l.agregar }}</button>
             </div>
-            <div *ngIf="productoForm.get('categoria')?.touched && productoForm.get('categoria')?.invalid" class="text-red-500 text-xs mt-1">
-              La categoría es requerida
+            <select [id]="l.campo" [formControlName]="l.campo" [attr.formControlName]="l.campo"
+                    class="w-full rounded-lg border-slate-300 bg-slate-200 focus:bg-white focus:border-slate-500 focus:ring-slate-500 shadow-md transition-all p-2.5">
+              <option value="" disabled>{{ l.elegir }}</option>
+              <option *ngFor="let nombre of opcionesLista[l.campo]" [value]="nombre">{{ nombre }}</option>
+            </select>
+            <div *ngIf="agregandoEn === l.campo" class="mt-2 flex gap-2">
+              <input [id]="'nuevo-' + l.campo" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" [attr.aria-label]="l.agregar" [placeholder]="l.agregar"
+                     [(ngModel)]="nombreNuevo" [ngModelOptions]="{ standalone: true }"
+                     (keydown.enter)="$event.preventDefault(); agregarALista(l)" (keydown.escape)="agregandoEn = null"
+                     class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white focus:border-slate-500 focus:ring-slate-500 px-2.5 min-h-[44px]">
+              <button type="button" (click)="agregarALista(l)" [disabled]="guardandoNuevo || !nombreNuevo.trim()" class="min-h-[44px] px-3 rounded-lg bg-slate-800 text-white text-sm font-bold disabled:opacity-50">Agregar</button>
+              <button type="button" (click)="agregandoEn = null" [attr.aria-label]="'No agregar'" class="min-h-[44px] w-11 rounded-lg border border-slate-300 bg-white text-slate-600 font-bold">✕</button>
             </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Proveedor</label>
-            <input formControlName="proveedor" 
-                   list="lista-proveedores" 
-                   type="text" 
-                   class="w-full rounded-lg border-slate-300 bg-slate-200 focus:bg-white focus:border-slate-500 focus:ring-slate-500 shadow-md transition-all p-2.5" 
-                   placeholder="Ej: Distribuidora Sol">
-              <p *ngIf="campoInvalido('proveedor')" class="text-xs font-semibold text-red-600 mt-1 ml-1">Elegí o escribí el proveedor.</p>
-            <datalist id="lista-proveedores">
-                <option *ngFor="let prov of proveedoresFrecuentes" [value]="prov"></option>
-            </datalist>
+            <p *ngIf="campoInvalido(l.campo)" class="text-xs font-semibold text-red-600 mt-1 ml-1">{{ l.elegir }}.</p>
           </div>
 
             

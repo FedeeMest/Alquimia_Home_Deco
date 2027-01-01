@@ -65,6 +65,7 @@ export const routes: Routes = [
 
             // Administración
             { path: 'control-stock', loadComponent: () => import('./components/control-stock/control-stock').then(m => m.ControlStockComponent) },
+            { path: 'clasificaciones', loadComponent: () => import('./components/clasificaciones/clasificaciones').then(m => m.ClasificacionesComponent) },
             { path: 'configuracion', loadComponent: () => import('./components/configuracion/configuracion').then(m => m.ConfiguracionComponent) },
             // Estadísticas: una sola pantalla con pestañas (las direcciones viejas siguen funcionando)
             { path: 'estadisticas', loadComponent: () => import('./components/estadisticas-hub/estadisticas-hub').then(m => m.EstadisticasHubComponent) },

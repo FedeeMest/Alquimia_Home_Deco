@@ -13,6 +13,8 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 import { fotoCloudinary } from '../../utils/foto';
 import { prepararFoto } from '../../utils/imagen';
+import { normalizarTexto } from '../../utils/busqueda';
+import { ClasificacionService, mensajeDeError, TipoLista } from '../../services/clasificacion.service';
 
 @Component({
   selector: 'app-producto-form',
@@ -27,6 +29,7 @@ export class ProductoForm implements OnInit {
   private productoService = inject(ProductoService);
   private notificationService = inject(NotificationService);
   private configService = inject(ConfiguracionService);
+  private clasificaciones = inject(ClasificacionService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   niimbot = inject(NiimbotService);
@@ -62,19 +65,15 @@ export class ProductoForm implements OnInit {
   previewTarjeta: number = 0;
   previewTarjetaLocal: number = 0;
 
-  categorias = [
-    'Vasos', 'Copas', 'Tazas', 'Copetineros', 'Tortera', 'Jarras',
-    'Compoteras', 'Ensaladeras', 'Jarrones/Floreros', 'Borlas',
-    'Accesorio de Mesa', 'Almohadones', 'Mantas', 'Manteles',
-    'Caminos', 'Decoración', 'Difusores / Aromas', 'Ceramica','Textil','Platos','Combo','Frascos','Té y Accesorios',
-    'Jardín', 'Contenedores', 'Aromatizador', 'Difusores','Jarritos Con Sorbete','Pillow','Alquimia', 'Otros'
+  // --- CATEGORÍA Y PROVEEDOR: se administran en "Categorías y proveedores" ---
+  readonly listas = [
+    { campo: 'categoria', tipo: 'categorias' as TipoLista, titulo: 'Categoría', elegir: 'Elegí una categoría', agregar: 'Nueva categoría' },
+    { campo: 'proveedor', tipo: 'proveedores' as TipoLista, titulo: 'Proveedor', elegir: 'Elegí un proveedor', agregar: 'Nuevo proveedor' },
   ];
-
-  proveedoresFrecuentes = [
-    'ALLEGRA','BLANCO ROSARIO', 'ALQUIMIA', 'AMBER CANDLES', 'BLUME', 'BORLAS CHIC',
-    'BOTON', 'BRODERI', 'CURA TE ALMA', 'ELSATA', 'JUNKO SRL',
-    'LUMME', 'ORAKKE', 'PAQUE & COCO', 'PETRIS SRL', 'LA CALA'
-  ];
+  opcionesLista: Record<string, string[]> = { categoria: [], proveedor: [] };
+  agregandoEn: string | null = null;
+  nombreNuevo = '';
+  guardandoNuevo = false;
 
   tamanosDisponibles: string[] = [];
   
@@ -92,6 +91,7 @@ export class ProductoForm implements OnInit {
     this.initForm();
     this.suscribirCambios();
     this.cargarTamanosDisponibles();
+    this.cargarListas();
 
     this.route.params.subscribe(params => {
       if (params['id']) {
@@ -341,6 +341,7 @@ export class ProductoForm implements OnInit {
             fotos: producto.fotos ?? []
         };
         this.productoForm.patchValue(productoData);
+        this.listas.forEach(({ campo }) => this.acomodar(campo));
         this.calcularPrecios(); 
         this.loading = false;
       },
@@ -350,6 +351,60 @@ export class ProductoForm implements OnInit {
         this.router.navigate(['/admin/productos']);
       }
     });
+  }
+
+  // ===== Categoría y proveedor =====
+  private cargarListas() {
+    for (const { campo, tipo, titulo } of this.listas) {
+      this.clasificaciones.obtener(tipo).subscribe({
+        next: (lista) => {
+          this.opcionesLista[campo] = lista.map((c) => c.nombre);
+          this.acomodar(campo);
+          this.cd.detectChanges();
+        },
+        error: () => this.notificationService.show(`No se pudieron cargar las opciones de ${titulo}. Actualizá la página`, 'error'),
+      });
+    }
+  }
+
+  /** Deja elegido el valor del producto, aunque esté escrito distinto o ya no figure en la lista */
+  private acomodar(campo: string) {
+    const control = this.productoForm.get(campo)!;
+    if (!control.value) return;
+    const buscado = normalizarTexto(control.value);
+    const igual = this.opcionesLista[campo].find((n) => normalizarTexto(n) === buscado);
+    if (!igual) this.opcionesLista[campo] = [control.value, ...this.opcionesLista[campo]];
+    else if (igual !== control.value) control.setValue(igual);
+  }
+
+  abrirNuevo(campo: string) {
+    this.agregandoEn = campo;
+    this.nombreNuevo = '';
+    setTimeout(() => document.getElementById('nuevo-' + campo)?.focus());
+  }
+
+  async agregarALista({ campo, tipo }: { campo: string; tipo: TipoLista }) {
+    const nombre = this.nombreNuevo.trim();
+    if (!nombre || this.guardandoNuevo) return;
+    // Si ya está, se elige esa en vez de avisar que está repetida
+    let elegido = this.opcionesLista[campo].find((n) => normalizarTexto(n) === normalizarTexto(nombre));
+    if (!elegido) {
+      this.guardandoNuevo = true;
+      try {
+        elegido = (await firstValueFrom(this.clasificaciones.crear(tipo, nombre))).nombre;
+        this.opcionesLista[campo] = [...this.opcionesLista[campo], elegido].sort((a, b) => a.localeCompare(b, 'es'));
+      } catch (e) {
+        this.notificationService.show(mensajeDeError(e), 'error');
+        return;
+      } finally {
+        this.guardandoNuevo = false;
+        this.cd.detectChanges();
+      }
+    }
+    this.agregandoEn = null;
+    this.productoForm.get(campo)!.setValue(elegido);
+    this.productoForm.get(campo)!.markAsDirty();
+    this.cd.detectChanges();
   }
 
   // ===== Ayudas del formulario =====

@@ -192,40 +192,45 @@
               <svg class="w-48 h-48" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
           </div>
 
-          <div class="md:col-span-7 flex flex-col sm:flex-row gap-6 relative z-10">
-              
-              <div class="w-full sm:w-40 h-40 rounded-2xl border-2 border-dashed overflow-hidden flex flex-col items-center justify-center shrink-0 transition-all duration-300"
-                   [ngClass]="productoForm.get('imagenUrl')?.value ? 'border-emerald-400 bg-white shadow-md p-1.5' : 'border-slate-300 bg-slate-100/50'">
-                  
-                  <img *ngIf="productoForm.get('imagenUrl')?.value" 
-                       [src]="productoForm.get('imagenUrl')?.value" 
-                       class="w-full h-full object-cover rounded-xl transition-transform duration-500 hover:scale-105">
-                  
-                  <div *ngIf="!productoForm.get('imagenUrl')?.value && !imagenCargando" class="flex flex-col items-center text-slate-400">
-                      <svg class="w-10 h-10 mb-2 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                      <span class="text-[10px] font-black uppercase tracking-widest text-slate-400/80">Sin Foto</span>
+          <div class="md:col-span-7 relative z-10">
+              <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1.5">Fotos</label>
+              <p class="text-sm text-slate-600 font-medium leading-relaxed mb-4">
+                  Podés elegir varias juntas, hasta {{ maxFotos }}. La primera es la portada: es la que se ve en el catálogo.
+              </p>
+
+              <input type="file" (change)="onFileSelected($event)" accept="image/*" multiple class="hidden" #fileInput>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div *ngFor="let foto of galeria; let i = index; let primera = first; let ultima = last"
+                       class="rounded-2xl border-2 bg-white overflow-hidden" [ngClass]="primera ? 'border-emerald-400' : 'border-slate-200'">
+                      <div class="relative aspect-square bg-slate-100">
+                          <img [src]="miniatura(foto)" [alt]="'Foto ' + (i + 1)" class="w-full h-full object-cover">
+                          <span *ngIf="primera" class="absolute left-2 top-2 rounded-md bg-emerald-700 px-2 py-1 text-xs font-bold text-white">Portada</span>
+                          <button *ngIf="!primera" type="button" (click)="hacerPortada(i)"
+                                  class="absolute left-2 top-2 rounded-md bg-white/95 px-2 min-h-[32px] text-xs font-bold text-slate-700 shadow-sm hover:text-emerald-700">Hacer portada</button>
+                      </div>
+                      <div class="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 text-slate-700">
+                          <button type="button" (click)="moverFoto(i, -1)" [disabled]="primera" [attr.aria-label]="'Mover la foto ' + (i + 1) + ' antes'" class="min-h-[44px] text-lg font-bold hover:bg-slate-50 disabled:opacity-25">←</button>
+                          <button type="button" (click)="quitarFoto(i)" [attr.aria-label]="'Quitar la foto ' + (i + 1)" class="min-h-[44px] text-sm font-semibold text-red-700 hover:bg-red-50">Quitar</button>
+                          <button type="button" (click)="moverFoto(i, 1)" [disabled]="ultima" [attr.aria-label]="'Mover la foto ' + (i + 1) + ' después'" class="min-h-[44px] text-lg font-bold hover:bg-slate-50 disabled:opacity-25">→</button>
+                      </div>
                   </div>
 
-                  <div *ngIf="imagenCargando" class="flex flex-col items-center text-emerald-500">
-                      <svg class="animate-spin h-8 w-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                  </div>
-              </div>
-
-              <div class="flex-1 flex flex-col justify-center space-y-4">
-                  <div>
-                      <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1.5">Fotografía Principal</label>
-                      <p class="text-sm text-slate-600 font-medium leading-relaxed">
-                          Sube una imagen representativa. El sistema la optimizará automáticamente en la nube para que la web cargue instantáneamente.
-                      </p>
-                  </div>
-                  
-                  <input type="file" (change)="onFileSelected($event)" accept="image/*" class="hidden" #fileInput>
-                  <button type="button" (click)="fileInput.click()" [disabled]="imagenCargando"
-                      class="w-fit bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-700 hover:shadow-md hover:bg-emerald-50 text-slate-700 px-5 py-2.5 rounded-xl font-bold transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-wait">
-                      <svg *ngIf="!imagenCargando" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg>
-                      {{ imagenCargando ? 'Optimizando...' : (productoForm.get('imagenUrl')?.value ? 'Cambiar Fotografía' : 'Examinar Archivos') }}
+                  <button *ngIf="galeria.length < maxFotos" type="button" (click)="fileInput.click()" [disabled]="imagenCargando"
+                          class="min-h-[140px] rounded-2xl border-2 border-dashed border-slate-300 bg-slate-100/50 text-sm font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-700 transition-colors disabled:cursor-wait flex flex-col items-center justify-center gap-2 p-3">
+                      <span class="text-3xl leading-none font-light">+</span>
+                      {{ imagenCargando ? textoCarga : 'Agregar fotos' }}
                   </button>
               </div>
+
+              <label *ngIf="galeria.length && productoForm.get('grupo_variante')?.value?.trim()"
+                     class="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 cursor-pointer">
+                  <input type="checkbox" class="mt-0.5 h-5 w-5 shrink-0" [(ngModel)]="fotosParaTodos" [ngModelOptions]="{ standalone: true }">
+                  <span class="text-sm text-slate-700">
+                      <b class="block text-slate-900">Usar estas fotos en todos los tamaños de “{{ productoForm.get('grupo_variante')?.value }}”</b>
+                      Al guardar, reemplaza las fotos que tengan los demás tamaños.
+                  </span>
+              </label>
           </div>
 
           <div class="md:col-span-5 flex flex-col justify-center border-t md:border-t-0 md:border-l border-slate-200/80 pt-6 md:pt-0 md:pl-8 relative z-10">
@@ -350,7 +355,7 @@
         <div class="p-6 flex flex-col md:flex-row gap-8 overflow-y-auto bg-slate-50">
             <div class="w-full md:w-1/2 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex items-center justify-center min-h-[300px]">
                 <image-cropper
-                    [imageChangedEvent]="imageChangedEvent"
+                    [imageFile]="imagenParaRecortar"
                     [maintainAspectRatio]="true" 
                     [aspectRatio]="1 / 1"
                     [containWithinAspectRatio]="true" 

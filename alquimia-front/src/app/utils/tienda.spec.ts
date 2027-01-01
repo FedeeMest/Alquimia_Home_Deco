@@ -34,6 +34,12 @@ describe('catálogo', () => {
     expect(r[0].fotos[0]).toContain('777.jpg');
   });
 
+  it('junta las fotos de los tamaños sin repetir las compartidas', () => {
+    const fotos = ['https://x/2.jpg', 'https://x/3.jpg'];
+    const [p] = agrupar(trigo.map((f) => ({ ...f, imagenUrl: 'https://x/1.jpg', fotos })));
+    expect(p.fotos).toEqual(['https://x/1.jpg', ...fotos]);
+  });
+
   it('el precio de la tarjeta sale del tamaño que cumple el filtro', () => {
     const [p] = agrupar(trigo);
     expect(aTarjeta(p)).toMatchObject({ precio: 32000, efectivo: 31000, desde: true });

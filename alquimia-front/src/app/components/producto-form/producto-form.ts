@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ElementRef, ViewChild, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, inject, OnInit, ElementRef, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,6 +10,9 @@ import { NiimbotConexionComponent } from '../niimbot-conexion/niimbot-conexion';
 import { datosDeEtiqueta, dibujarEtiqueta, normalizarCopias } from '../../utils/etiqueta';
 import { ImageCropperComponent, ImageCroppedEvent } from 'ngx-image-cropper';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { firstValueFrom } from 'rxjs';
+import { fotoCloudinary } from '../../utils/foto';
+import { prepararFoto } from '../../utils/imagen';
 
 @Component({
   selector: 'app-producto-form',
@@ -28,7 +31,6 @@ export class ProductoForm implements OnInit {
   private route = inject(ActivatedRoute);
   niimbot = inject(NiimbotService);
   private cd = inject(ChangeDetectorRef);
-  private ngZone = inject(NgZone);
   private sanitizer = inject(DomSanitizer);
 
   // El canvas vive dentro del modal: se dibuja apenas el modal se abre
@@ -47,11 +49,11 @@ export class ProductoForm implements OnInit {
   imagenCargando = false;
 
   // --- VARIABLES DEL RECORTADOR (CROPPER) ---
-  imageChangedEvent: any = '';
+  imagenParaRecortar?: File;
+  textoCarga = '';
   croppedImage: SafeUrl | string = '';
   croppedBlob: Blob | null | undefined = null;
   showCropperModal = false;
-  fileInputTarget: any = null;
 
   // --- VARIABLES DE PREVIEW ---
   previewCosto: number = 0;
@@ -133,6 +135,7 @@ export class ProductoForm implements OnInit {
       
       activo: [true],
       imagenUrl: [''],
+      fotos: [[] as string[]],
       publicarEnWeb: [false]
     });
   }
@@ -141,15 +144,32 @@ export class ProductoForm implements OnInit {
   //                      LÓGICA DEL RECORTADOR (CROPPER)
   // ====================================================================
 
-  // 1. Interceptamos la selección del archivo y abrimos el Modal
-  onFileSelected(event: any) {
-    if (event.target.files && event.target.files.length) {
-      this.imageChangedEvent = event;
-      this.showCropperModal = true;
-      
-      // Guardamos el input en memoria, PERO NO LO VACIAMOS TODAVÍA
-      this.fileInputTarget = event.target; 
+  // 1. Una foto sola que no es cuadrada pasa por el recortador. Las cuadradas, o varias juntas, suben directo
+  async onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const archivos = Array.from(input.files ?? []);
+    input.value = ''; // Para que se pueda volver a elegir el mismo archivo
+    const libres = this.maxFotos - this.galeria.length;
+    if (!archivos.length) return;
+    if (archivos.length > libres) this.notificationService.show(`Entran ${this.maxFotos} fotos por producto: subimos las primeras ${libres}`, 'warning');
+    const elegidos = archivos.slice(0, libres);
+
+    if (elegidos.length === 1) {
+      try {
+        // Va completada con blanco: si no, el recortador rellena con negro lo que sobra
+        const { archivo, yaEraCuadrada } = await prepararFoto(elegidos[0], true);
+        if (!yaEraCuadrada) {
+          this.imagenParaRecortar = archivo;
+          this.showCropperModal = true;
+          this.cd.detectChanges();
+          return;
+        }
+      } catch {
+        this.notificationService.show('No se pudo abrir esa imagen. Probá con un JPG o PNG', 'error');
+        return;
+      }
     }
+    await this.subirFotos(elegidos);
   }
 
   // 2. Se dispara cada vez que el usuario mueve el cuadro de recorte
@@ -164,50 +184,72 @@ export class ProductoForm implements OnInit {
 
   cerrarCropper() {
     this.showCropperModal = false;
-    this.imageChangedEvent = '';
+    this.imagenParaRecortar = undefined;
     this.croppedImage = '';
     this.croppedBlob = null;
-    
-    // RECIÉN ACÁ VACIAR EL INPUT (Para que puedas volver a elegir la misma foto si te equivocás)
-    if (this.fileInputTarget) {
-      this.fileInputTarget.value = '';
-      this.fileInputTarget = null;
-    }
   }
 
-  // 3. LA SUBIDA REAL (Ejecuta tu lógica original de ngZone)
-  subirImagenRecortada() {
-    if (!this.croppedBlob) return;
-    
-    // Convertimos el "Blob" en un File
-    const file = new File([this.croppedBlob], 'producto_optimizado.jpg', { type: 'image/jpeg' });
-    
+  // 3. Confirmar el recorte
+  async subirImagenRecortada() {
+    const recorte = this.croppedBlob;
+    if (!recorte) return;
     this.cerrarCropper();
-
-    this.ngZone.run(() => {
-      this.imagenCargando = true;
-      this.cd.detectChanges();
-    });
-
-    this.productoService.subirImagen(file).subscribe({
-      next: (res) => {
-        setTimeout(() => {
-          this.productoForm.patchValue({ imagenUrl: res.url });
-          this.imagenCargando = false;
-          this.notificationService.show('Fotografía recortada y subida con éxito', 'success');
-          this.cd.detectChanges(); 
-        }, 0);
-      },
-      error: (err) => {
-        setTimeout(() => {
-          console.error('Error Cloudinary:', err);
-          this.imagenCargando = false;
-          this.notificationService.show('Error al subir la imagen', 'error');
-          this.cd.detectChanges();
-        }, 0);
-      }
-    });
+    await this.subirFotos([recorte]);
   }
+
+  // Sube de a una, para conservar el orden en que se eligieron
+  private async subirFotos(archivos: Blob[]) {
+    this.imagenCargando = true;
+    let fallaron = 0;
+    for (const [i, original] of archivos.entries()) {
+      this.textoCarga = archivos.length > 1 ? `Subiendo ${i + 1} de ${archivos.length}` : 'Subiendo';
+      this.cd.detectChanges();
+      try {
+        const { archivo } = await prepararFoto(original);
+        const { url } = await firstValueFrom(this.productoService.subirImagen(archivo));
+        this.galeria = [...this.galeria, url];
+      } catch (err) {
+        console.error('Error al subir la foto:', err);
+        fallaron++;
+      }
+    }
+    this.imagenCargando = false;
+    const bien = archivos.length - fallaron;
+    if (fallaron) this.notificationService.show(`No se ${fallaron === 1 ? 'pudo subir 1 foto' : `pudieron subir ${fallaron} fotos`}. Probá de nuevo`, 'error');
+    else this.notificationService.show(`${bien === 1 ? 'Foto subida. Guardá el producto para que quede' : `${bien} fotos subidas. Guardá el producto para que queden`}`, 'success');
+    this.cd.detectChanges();
+  }
+
+  // ===== Galería: la primera es la portada =====
+  readonly maxFotos = 10;
+  fotosParaTodos = false;
+
+  get galeria(): string[] {
+    const { imagenUrl, fotos } = this.productoForm.getRawValue();
+    return [imagenUrl, ...(fotos ?? [])].filter(Boolean);
+  }
+
+  set galeria(lista: string[]) {
+    this.productoForm.patchValue({ imagenUrl: lista[0] ?? '', fotos: lista.slice(1) });
+    this.productoForm.markAsDirty();
+  }
+
+  moverFoto(i: number, d: -1 | 1) {
+    const g = this.galeria;
+    [g[i], g[i + d]] = [g[i + d], g[i]];
+    this.galeria = g;
+  }
+
+  hacerPortada(i: number) {
+    const g = this.galeria;
+    this.galeria = [g[i], ...g.filter((_, j) => j !== i)];
+  }
+
+  quitarFoto(i: number) {
+    this.galeria = this.galeria.filter((_, j) => j !== i);
+  }
+
+  miniatura = (url: string) => fotoCloudinary(url, 300);
 
   // ====================================================================
   //                      LÓGICA DE PRECIOS Y FORMULARIO
@@ -295,7 +337,8 @@ export class ProductoForm implements OnInit {
       next: (producto) => {
         const productoData = {
             ...producto,
-            descripcion: producto.descripcion || ''
+            descripcion: producto.descripcion || '',
+            fotos: producto.fotos ?? []
         };
         this.productoForm.patchValue(productoData);
         this.calcularPrecios(); 
@@ -354,12 +397,16 @@ export class ProductoForm implements OnInit {
     }
 
     this.loading = true;
-    const productoData = this.productoForm.getRawValue();
+    const productoData = {
+      ...this.productoForm.getRawValue(),
+      fotos_para_todos: this.fotosParaTodos && !!this.productoForm.value.grupo_variante?.trim()
+    };
+    const conFotos = (res: any) => res?.tamanosActualizados ? `. Fotos copiadas a ${res.tamanosActualizados} ${res.tamanosActualizados === 1 ? 'tamaño' : 'tamaños'} más` : '';
 
     if (this.isEditMode && this.productId) {
       this.productoService.update(this.productId, productoData).subscribe({
-        next: () => {
-          this.notificationService.show('Producto actualizado', 'success');
+        next: (res) => {
+          this.notificationService.show('Producto actualizado' + conFotos(res), 'success');
           this.router.navigate(['/admin/productos']);
         },
         error: () => {
@@ -369,8 +416,8 @@ export class ProductoForm implements OnInit {
       });
     } else {
       this.productoService.create(productoData).subscribe({
-        next: () => {
-          this.notificationService.show('Producto creado', 'success');
+        next: (res) => {
+          this.notificationService.show('Producto creado' + conFotos(res), 'success');
           this.router.navigate(['/admin/productos']);
         },
         error: () => {

@@ -2,8 +2,28 @@ import { Request, Response, NextFunction } from 'express';
 import { orm } from '../shared/db/orm.js';
 import { Producto } from './producto.entity.js';
 import { filtroBusqueda } from '../shared/utils/busqueda.js';
-import { FilterQuery } from '@mikro-orm/core';
+import { EntityManager, FilterQuery } from '@mikro-orm/core';
 
+const MAX_FOTOS_EXTRA = 9;
+
+// Deja solo direcciones válidas, sin repetir y sin la portada, que va en imagenUrl.
+// Se guardan separadas por comas: una dirección con coma se descarta.
+function limpiarFotos(fotos: unknown, portada: unknown): string[] | undefined {
+    if (!Array.isArray(fotos)) return undefined; // No vino: no se toca lo que había
+    const validas = fotos.filter((f): f is string => typeof f === 'string' && /^https:\/\/[^\s,]+$/.test(f) && f !== portada);
+    return [...new Set(validas)].slice(0, MAX_FOTOS_EXTRA);
+}
+
+// Copia la portada y las fotos a los demás tamaños del mismo estampado. Va directo a la base
+// para no pasar por el recálculo de precios, que no tiene nada que ver con las fotos.
+async function copiarFotosAlGrupo(em: EntityManager, producto: Producto): Promise<number> {
+    if (!producto.grupo_variante?.trim()) return 0;
+    return em.nativeUpdate(
+        Producto,
+        { grupo_variante: producto.grupo_variante, categoria: producto.categoria ?? null, activo: true, id: { $ne: producto.id } },
+        { imagenUrl: producto.imagenUrl ?? null, fotos: producto.fotos ?? [] } as any
+    );
+}
 
 function inputS(req: Request, res: Response, next: NextFunction) {
 
@@ -44,6 +64,7 @@ function inputS(req: Request, res: Response, next: NextFunction) {
         tamano: req.body.tamano,
 
         imagenUrl: req.body.imagenUrl,
+        fotos: limpiarFotos(req.body.fotos, req.body.imagenUrl),
         publicarEnWeb: req.body.publicarEnWeb,
         descripcion: req.body.descripcion
     };
@@ -124,10 +145,12 @@ async function add(req: Request, res: Response) {
 
         const nuevoProducto = em.create(Producto, datos);
         await em.flush();
+        const tamanosActualizados = req.body.fotos_para_todos === true ? await copiarFotosAlGrupo(em, nuevoProducto) : 0;
 
         return res.status(201).json({ 
             message: 'Producto creado con éxito', 
-            data: nuevoProducto 
+            data: nuevoProducto,
+            tamanosActualizados
         });
 
     } catch (error: any) {
@@ -153,10 +176,12 @@ async function update(req: Request, res: Response) {
 
         em.assign(producto, datos);
         await em.flush();
+        const tamanosActualizados = req.body.fotos_para_todos === true ? await copiarFotosAlGrupo(em, producto) : 0;
 
         return res.status(200).json({ 
             message: 'Producto actualizado correctamente', 
-            data: producto 
+            data: producto,
+            tamanosActualizados
         });
 
     } catch (error: any) {
@@ -425,6 +450,7 @@ async function getPublicCatalog(req: Request, res: Response){
                     'precio_efectivo',
                     'precio_tarjeta', 
                     'imagenUrl', 
+                    'fotos',
                     'categoria', 
                     'proveedor', 
                     'stock', 
@@ -453,6 +479,7 @@ async function getPublicCatalog(req: Request, res: Response){
                 precio_efectivo: p.precio_efectivo,
                 precio_tarjeta: p.precio_tarjeta,
                 imagenUrl: p.imagenUrl,
+                fotos: p.fotos ?? [],
                 categoria: p.categoria,
                 proveedor: p.proveedor,
                 stock: stockDisponible, 

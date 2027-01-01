@@ -34,7 +34,8 @@ export interface Producto {
   stock_minimo: number;
   stock_camion?: number;
 
-  imagenUrl?: string;
+  imagenUrl?: string; // La portada
+  fotos?: string[]; // Las demás, en orden
   publicarEnWeb?: boolean;
   descripcion?: string;
   grupo_variante?: string;

@@ -9,6 +9,7 @@ export interface Fila {
   precio_efectivo?: number | null;
   precio_tarjeta?: number | null;
   imagenUrl?: string | null;
+  fotos?: string[] | null;
   categoria?: string | null;
   proveedor?: string | null;
   stock?: number | null;
@@ -138,8 +139,8 @@ function aProducto(filas: Fila[]): Producto {
     categoria,
     categoriaSlug: slug(categoria),
     descripcion: opciones.find((o) => o.descripcion)?.descripcion ?? '',
-    // Primero las fotos de lo que hay en stock
-    fotos: [...new Set([...conStock, ...opciones].map((o) => o.foto).filter(Boolean))],
+    // Primero las fotos de lo que hay en stock. Las que comparten varios tamaños salen una sola vez
+    fotos: [...new Set([...conStock, ...opciones].flatMap((o) => [o.foto, ...(o.fila.fotos ?? [])]).filter(Boolean))],
     opciones,
     disponible: conStock.length > 0,
     buscable: {

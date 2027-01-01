@@ -1,4 +1,4 @@
-import { Entity , Property, PrimaryKey, BeforeCreate, BeforeUpdate} from "@mikro-orm/core";
+import { ArrayType, Entity , Property, PrimaryKey, BeforeCreate, BeforeUpdate} from "@mikro-orm/core";
 
 export type TipoAjuste = 'DESCUENTO' | 'RECARGO' | 'NINGUNO';
 
@@ -97,7 +97,10 @@ export class Producto {
     stock_camion!: number;
 
     @Property({ nullable: true })
-    imagenUrl?: string;
+    imagenUrl?: string; // La portada
+
+    @Property({ type: ArrayType, columnType: 'text', nullable: true })
+    fotos?: string[]; // Las demás fotos, en orden
 
     @Property({ default: false })
     publicarEnWeb!: boolean;

@@ -6,6 +6,9 @@ import { firstValueFrom, map } from 'rxjs';
 import { Clasificacion, ClasificacionService, mensajeDeError, TipoLista } from '../../services/clasificacion.service';
 import { ConfirmService } from '../../services/confirm.service';
 import { NotificationService } from '../../services/notification.service';
+import { normalizarTexto } from '../../utils/busqueda';
+
+const POR_PAGINA = 10;
 
 const plural = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`;
 
@@ -29,8 +32,8 @@ export class ClasificacionesComponent {
   );
   protected textos = computed(() =>
     this.tipo() === 'categorias'
-      ? { nueva: 'Nueva categoría', una: 'la categoría', otra: 'otra categoría', agregada: 'Categoría agregada', ninguna: 'Todavía no hay categorías.' }
-      : { nueva: 'Nuevo proveedor', una: 'el proveedor', otra: 'otro proveedor', agregada: 'Proveedor agregado', ninguna: 'Todavía no hay proveedores.' },
+      ? { nueva: 'Nueva categoría', una: 'la categoría', otra: 'otra categoría', buscar: 'Buscar categoría', agregada: 'Categoría agregada', ninguna: 'Todavía no hay categorías.' }
+      : { nueva: 'Nuevo proveedor', una: 'el proveedor', otra: 'otro proveedor', buscar: 'Buscar proveedor', agregada: 'Proveedor agregado', ninguna: 'Todavía no hay proveedores.' },
   );
 
   protected lista = signal<Clasificacion[]>([]);
@@ -42,6 +45,20 @@ export class ClasificacionesComponent {
   protected nombre = signal('');
   protected destino = signal<number | null>(null);
 
+  protected busqueda = signal('');
+  private pedida = signal(1);
+  /** Cada palabra tiene que estar en el nombre, en cualquier orden y sin importar acentos */
+  protected encontradas = computed(() => {
+    const palabras = normalizarTexto(this.busqueda()).split(' ');
+    return this.lista().filter((c) => palabras.every((p) => normalizarTexto(c.nombre).includes(p)));
+  });
+  protected paginas = computed(() => Math.max(1, Math.ceil(this.encontradas().length / POR_PAGINA)));
+  /** Si se eliminó lo último de la página final, queda en la anterior */
+  protected pagina = computed(() => Math.min(this.pedida(), this.paginas()));
+  protected desde = computed(() => (this.pagina() - 1) * POR_PAGINA);
+  protected visibles = computed(() => this.encontradas().slice(this.desde(), this.desde() + POR_PAGINA));
+  protected conBuscador = computed(() => this.lista().length > POR_PAGINA);
+
   protected plural = plural;
 
   constructor() {
@@ -50,6 +67,7 @@ export class ClasificacionesComponent {
       untracked(() => {
         this.lista.set([]);
         this.nuevo.set('');
+        this.buscar('');
         void this.cargar(true);
       });
     });
@@ -69,13 +87,30 @@ export class ClasificacionesComponent {
     }
   }
 
+  protected buscar(texto: string): void {
+    this.busqueda.set(texto);
+    this.irA(1);
+  }
+
+  protected irA(pagina: number): void {
+    this.abierta.set(null);
+    this.pedida.set(pagina);
+  }
+
+  /** Después de agregar o renombrar, muestra la página donde quedó */
+  private mostrar(id: number): void {
+    if (!this.encontradas().some((c) => c.id === id)) this.busqueda.set('');
+    const i = this.encontradas().findIndex((c) => c.id === id);
+    if (i >= 0) this.pedida.set(Math.floor(i / POR_PAGINA) + 1);
+  }
+
   protected agregar(): void {
     const nombre = this.nuevo().trim();
     if (!nombre) return;
     void this.hacer(async () => {
-      await firstValueFrom(this.servicio.crear(this.tipo(), nombre));
+      const { id } = await firstValueFrom(this.servicio.crear(this.tipo(), nombre));
       this.nuevo.set('');
-      return this.textos().agregada;
+      return { aviso: this.textos().agregada, id };
     });
   }
 
@@ -89,7 +124,7 @@ export class ClasificacionesComponent {
     if (!nombre || nombre === c.nombre) return this.abierta.set(null);
     void this.hacer(async () => {
       const { productos } = await firstValueFrom(this.servicio.renombrar(this.tipo(), c.id, nombre));
-      return productos ? `Nombre guardado en ${plural(productos)}` : 'Nombre guardado';
+      return { aviso: productos ? `Nombre guardado en ${plural(productos)}` : 'Nombre guardado', id: c.id };
     });
   }
 
@@ -116,16 +151,17 @@ export class ClasificacionesComponent {
   private borrar(c: Clasificacion, destino?: Clasificacion): Promise<void> {
     return this.hacer(async () => {
       const { productos } = await firstValueFrom(this.servicio.eliminar(this.tipo(), c.id, destino?.id));
-      return `Eliminaste ${c.nombre}` + (destino ? `. Pasaste ${plural(productos)} a ${destino.nombre}` : '');
+      return { aviso: `Eliminaste ${c.nombre}` + (destino ? `. Pasaste ${plural(productos)} a ${destino.nombre}` : '') };
     });
   }
 
-  private async hacer(accion: () => Promise<string>): Promise<void> {
+  private async hacer(accion: () => Promise<{ aviso: string; id?: number }>): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true);
     try {
-      const aviso = await accion();
+      const { aviso, id } = await accion();
       await this.cargar();
+      if (id) this.mostrar(id);
       this.avisos.show(aviso, 'success');
     } catch (e) {
       this.avisos.show(mensajeDeError(e), 'error');

@@ -33,8 +33,13 @@
                 </div>
             }
             @default {
+                @if (conBuscador()) {
+                    <input type="search" enterkeyhint="search" autocomplete="off" [attr.aria-label]="textos().buscar" [placeholder]="textos().buscar"
+                        [ngModel]="busqueda()" (ngModelChange)="buscar($event)"
+                        class="mt-5 w-full px-3 min-h-[44px] border border-slate-300 rounded-xl bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-slate-300 focus:border-slate-500 outline-none">
+                }
                 <ul class="mt-5 divide-y divide-slate-100 border-t border-slate-100">
-                    @for (c of lista(); track c.id) {
+                    @for (c of visibles(); track c.id) {
                         <li class="py-2.5">
                             @if (abierta()?.id === c.id && abierta()?.modo === 'editar') {
                                 <form (ngSubmit)="guardar(c)" class="flex flex-wrap gap-2">
@@ -73,9 +78,21 @@
                             }
                         </li>
                     } @empty {
-                        <li class="py-10 text-center text-sm text-slate-500">{{ textos().ninguna }}</li>
+                        <li class="py-10 text-center text-sm text-slate-500">
+                            @if (busqueda().trim()) {
+                                No hay resultados para “{{ busqueda().trim() }}”.
+                                <button type="button" (click)="buscar('')" class="block mx-auto mt-3 min-h-[44px] px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold">Ver todo</button>
+                            } @else { {{ textos().ninguna }} }
+                        </li>
                     }
                 </ul>
+                @if (paginas() > 1) {
+                    <nav aria-label="Páginas" class="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button type="button" (click)="irA(pagina() - 1)" [disabled]="pagina() === 1" class="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm disabled:opacity-40">Anterior</button>
+                        <span class="text-sm text-slate-600 text-center" aria-live="polite">{{ desde() + 1 }} a {{ desde() + visibles().length }} de {{ encontradas().length }}</span>
+                        <button type="button" (click)="irA(pagina() + 1)" [disabled]="pagina() === paginas()" class="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm disabled:opacity-40">Siguiente</button>
+                    </nav>
+                }
             }
         }
     </section>

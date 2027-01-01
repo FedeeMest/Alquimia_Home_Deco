@@ -7,6 +7,13 @@ body {
     @apply bg-gray-50 text-gray-800; /* Un fondo suave por defecto */
 }
 /* ===== Celular: usabilidad ===== */
+/* Tocar dos veces seguidas (por ejemplo el "+") no agranda la página. Con dos dedos se puede igual. */
+* { touch-action: manipulation; }
+
+/* Alto de la parte visible de la pantalla. 100vh no descuenta la barra del navegador del celular:
+   sobraba página para desplazar y la cabecera del panel se iba para arriba. */
+.alto-pantalla { height: 100vh; height: 100dvh; }
+
 @layer components {
     /* Tarjetas que reemplazan a las tablas en pantallas chicas */
     .m-card { @apply bg-white rounded-2xl border border-slate-200 shadow-sm p-4; }

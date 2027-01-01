@@ -1,11 +1,11 @@
-<div class="flex h-screen h-[100dvh] bg-slate-50 overflow-hidden print:block">
+<div class="alto-pantalla flex bg-slate-50 overflow-hidden print:block">
 
         <app-navbar class="flex-shrink-0"></app-navbar>
 
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative print:overflow-visible print:static">
 
             <!-- Barra superior del celular: flotante, con el nombre de la pantalla -->
-            <div class="md:hidden flex-shrink-0 z-20 bg-slate-300 px-2.5 pb-1 pt-[max(0.625rem,env(safe-area-inset-top))] print:hidden">
+            <div class="md:hidden relative flex-shrink-0 z-20 bg-slate-300 px-2.5 pb-1 pt-[max(0.625rem,env(safe-area-inset-top))] print:hidden">
                 <header class="bg-slate-900 text-white h-[60px] rounded-[20px] flex items-center gap-3 pl-2.5 pr-2 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.55)]">
                     <button (click)="toggleMobileMenu()" aria-label="Abrir menú"
                         class="w-[42px] h-[42px] flex items-center justify-center rounded-[14px] bg-white/10 active:bg-white/20 transition-colors">
@@ -26,6 +26,8 @@
                         </a>
                     }
                 </header>
+                <!-- Lo que pasa por debajo se desvanece en vez de cortarse -->
+                <div class="absolute -z-10 inset-x-0 top-full h-4 bg-gradient-to-b from-slate-300 to-slate-300/0 pointer-events-none"></div>
             </div>
 
             <main class="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-8 scroll-smooth bg-slate-300 print:p-0 print:overflow-visible print:static">

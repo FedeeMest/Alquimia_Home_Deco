@@ -31,7 +31,8 @@ const TITULOS: [RegExp, string][] = [
   selector: 'app-main-layout',
   standalone: true,
   imports: [RouterOutlet, RouterLink, NavbarComponent, CommonModule],
-  templateUrl: `./main-layout.html`
+  templateUrl: `./main-layout.html`,
+  host: { '(focusout)': 'acomodar()' }
 })
 export class MainLayoutComponent {
   // Recuperamos la lógica del menú móvil
@@ -54,6 +55,13 @@ export class MainLayoutComponent {
 
   enNuevaVenta() {
     return this.url().startsWith('/admin/nueva_venta');
+  }
+
+  // El iPhone corre la página para mostrar el campo arriba del teclado y a veces no la devuelve
+  acomodar() {
+    setTimeout(() => {
+      if (!document.activeElement?.matches('input, select, textarea')) window.scrollTo(0, 0);
+    }, 100);
   }
 
   toggleMobileMenu() {

@@ -18,6 +18,8 @@
   color: var(--tinta);
 }
 html:has(.tienda) {
+  /* Lo que se busca con el teclado no queda tapado por la cabecera */
+  scroll-padding-top: 72px;
   scrollbar-gutter: stable;
 }
 html:has(.tienda dialog[open]) {
@@ -238,7 +240,8 @@ html:has(.tienda dialog[open]) {
 }
 .tienda .barra-filtros {
   position: sticky;
-  top: 0;
+  /* Debajo de la cabecera */
+  top: 56px;
   z-index: 10;
   background: var(--fondo);
   border-bottom: 1px solid var(--linea);
